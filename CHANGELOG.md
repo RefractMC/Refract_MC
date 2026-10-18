@@ -17,6 +17,7 @@
 
 ### Fixes
 
+* Apply custom theme corner settings consistently across cards, dialogs, buttons, inputs, and loading placeholders.
 * Improve Linux rendering stability while keeping accelerated compositing available.
 * Preserve installed mods, resource packs, shaders, and datapacks when replacements fail, including disabled files.
 * Make saved mod profiles and mod removal report failures clearly and recover interrupted changes.
