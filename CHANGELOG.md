@@ -17,6 +17,7 @@
 
 ### Fixes
 
+* Clear incompatible loader selections when changing an instance's Minecraft version or loader, and ignore outdated loader-version lists.
 * Apply custom theme corner settings consistently across cards, dialogs, buttons, inputs, and loading placeholders.
 * Improve Linux rendering stability while keeping accelerated compositing available.
 * Preserve installed mods, resource packs, shaders, and datapacks when replacements fail, including disabled files.
