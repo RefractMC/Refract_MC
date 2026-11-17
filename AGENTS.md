@@ -19,7 +19,7 @@ Refract is a pnpm monorepo for a Minecraft Java Edition launcher.
 
 - `apps/renderer` is the shared React/TypeScript UI.
 - `apps/tauri` is the production Tauri 2 shell and Rust backend.
-- `packages/core` provides shared TypeScript models and helpers. Some Node-oriented files are historical; Rust is authoritative for production native behavior.
+- `packages/core` provides shared TypeScript models and helpers. Rust owns native authentication, Java detection and launching; core retains browser-safe helpers and shared types.
 - `packages/plugin-api` is currently a minimal type contract, not a complete plugin runtime.
 - `locales` contains the UI translations.
 - `.github/workflows` and `packaging` own CI, releases, and Linux packaging.
@@ -159,6 +159,7 @@ There is no dedicated JavaScript test suite in package scripts. Rust unit tests 
 - Never discard, overwrite, stage, or commit unrelated changes.
 - Do not use destructive Git operations unless explicitly requested.
 - Do not amend commits, rewrite history, create a branch, commit, push, or open a pull request unless the user asks.
+- Before creating a pull request or updating its description, read `.github/pull_request_template.md` and follow its current structure. Fill it using the actual diff and verification results. Mark only applicable change types and checks actually performed. Report skipped or failed checks honestly. Follow the template even when creating PRs through CLI or API tools, where it may not be inserted automatically.
 - Review the final diff for accidental generated files, logs, formatting churn, or secret material.
 
 ## Release and version cautions

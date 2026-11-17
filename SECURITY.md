@@ -65,12 +65,13 @@ patched version listed in the advisory database:
 | `bincode 1.3.3`, `paste 1.0.15` | Stronghold / stronghold_engine | Evaluate supported Stronghold maintenance updates without changing vault compatibility blindly. |
 | `proc-macro-error 1.0.4` | GTK3 / glib macros | Follow the same Tauri/Wry backend transition as the glib exception. |
 
-The updater now resolves to Rust 2.13.1, requiring Tauri 2.12.0 and tauri-utils 2.10.0.
+The updater now resolves to Rust 2.13.2 alongside Tauri 2.12.1 and tauri-utils 2.10.1.
 Its urlpattern 0.6.0 dependency removes the five previously reported unmaintained
 `unic-*` packages from the lockfile. The glib/quick-xml versions and upstream manifest
 constraints above remain unchanged, so their three scoped exceptions are retained.
-The JavaScript updater is 2.13.0 with direct Tauri API 2.12.0; the production pnpm
-audit reported no known vulnerabilities. No new audit ignore was added.
+The unused JavaScript updater package has been removed; the renderer uses
+Refract's native updater commands with direct Tauri API 2.12.0. The production
+pnpm audit reported no known vulnerabilities. No new audit ignore was added.
 
 Validation: targeted `cargo tree -i` checks, `cargo test --locked` on Windows,
 `pnpm audit --prod`, and `cargo audit --ignore RUSTSEC-2024-0429 --ignore
@@ -109,3 +110,52 @@ Frozen-lockfile installation, renderer typecheck, renderer regressions (44 passe
 IPC/locale validation, full lint (zero errors, 20 existing warnings) and the production
 renderer build passed with the patched graph. The existing Rust exceptions remain
 unchanged; native runtime and UI smoke testing remain separate acceptance work.
+
+## Optional HTTP/3 dependency review - 2026-10-12
+
+The refreshed Rust audit database identified five advisories in locked
+`quinn-proto 0.11.15`. The lockfile now resolves `quinn-proto 0.11.18`, which fixes
+RUSTSEC-2026-0338 through RUSTSEC-2026-0342 and avoids the 0.11.17 regression
+reported in [RUSTSEC-2026-0343](https://rustsec.org/advisories/RUSTSEC-2026-0343).
+Its required random-number dependencies were updated with it. This is reqwest's
+optional HTTP/3 dependency; `cargo tree -i quinn-proto --target all` confirms it
+is not enabled in Refract's production feature graph. The direct `rand 0.8`
+dependency used by Stronghold remains unchanged. No audit exception was added.
+
+## TLS dependency review - 2026-10-15
+
+The lockfile now resolves `rustls 0.23.46`, addressing
+[RUSTSEC-2026-0346](https://rustsec.org/advisories/RUSTSEC-2026-0346),
+[RUSTSEC-2026-0347](https://rustsec.org/advisories/RUSTSEC-2026-0347),
+[RUSTSEC-2026-0348](https://rustsec.org/advisories/RUSTSEC-2026-0348), and
+[RUSTSEC-2026-0349](https://rustsec.org/advisories/RUSTSEC-2026-0349).
+These cover session-value debug output, rejected ECH handling, optional Brotli
+certificate decompression, and key-share prediction before server authentication.
+Runtime exposure depends on the enabled features and connection configuration.
+The patch fits the existing dependency constraints; no manifest change or new
+audit exception is required. The existing glib and quick-xml exceptions remain.
+
+Validation: `cargo audit --ignore RUSTSEC-2024-0429 --ignore
+RUSTSEC-2026-0194 --ignore RUSTSEC-2026-0195` against a refreshed advisory database
+reports zero unignored vulnerabilities and the same three unmaintained dependency
+warnings (`bincode`, `paste`, and `proc-macro-error`).
+
+## ZIP dependency review - 2026-10-16
+
+Refract uses ZIP 9.0.4 for runtime archives. The updater's optional ZIP feature
+is disabled because releases use raw Windows installers and Linux AppImages;
+macOS tar.gz support, TLS and proxy support remain enabled.
+
+CI temporarily ignores [RUSTSEC-2026-0367](https://rustsec.org/advisories/RUSTSEC-2026-0367),
+[RUSTSEC-2026-0368](https://rustsec.org/advisories/RUSTSEC-2026-0368) and
+[RUSTSEC-2026-0369](https://rustsec.org/advisories/RUSTSEC-2026-0369) for ZIP 8.6.0,
+which remains a build dependency of Stronghold's libsodium-sys-stable 1.24.0.
+[Upstream 1.24.3](https://github.com/jedisct1/libsodium-sys-stable/blob/master/Cargo.toml)
+still requires ZIP 8.6. Its build script verifies minisign signatures before
+extracting Windows MSVC libraries. These signed build inputs limit exposure;
+the extraction bugs remain unresolved if a malicious archive has a valid signature.
+Audit ignores apply by advisory ID, so review them if another ZIP dependency is added.
+
+Owner: Refract maintainers. Review by 2026-10-30 or the next upstream release,
+whichever comes first. Remove these three exceptions when a compatible
+libsodium-sys-stable release permits ZIP >=9, update the lockfile, and rerun the audit.

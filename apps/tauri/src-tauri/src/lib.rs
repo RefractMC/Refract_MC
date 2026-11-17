@@ -25,6 +25,7 @@ mod log_share;
 mod maintenance;
 mod mc_install;
 mod minecraft_metadata;
+mod mod_scanner;
 mod modpack;
 mod mods;
 mod net;
@@ -42,6 +43,7 @@ mod skins;
 mod snapshots;
 mod system;
 mod theme;
+mod window_appearance;
 mod window_lifecycle;
 
 /// Tauri entry point. Native app handlers are exposed as `#[tauri::command]`
@@ -66,7 +68,6 @@ pub fn run() {
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .plugin(tauri_plugin_process::init())
         .on_window_event(|window, event| {
             use tauri::Manager as _;
             if window.label() == "main" {
@@ -86,6 +87,7 @@ pub fn run() {
             persistence::init(app.handle().clone());
             operations::init(app.handle().clone());
             analytics::init();
+            window_appearance::create_main_window(app)?;
             // Some Linux WMs (notably Wayland compositors) ignore the initial
             // state of frameless windows and open them at minimum content
             // size. Re-apply maximization if the config's request was lost.
@@ -128,6 +130,7 @@ pub fn run() {
             window_lifecycle::window_quit_finish,
             window_lifecycle::window_cancel_exit,
             window_lifecycle::window_set_language,
+            window_appearance::window_set_backdrop,
             operations::operations_list,
             operations::operations_get,
             operations::operations_cancel,
@@ -206,6 +209,7 @@ pub fn run() {
             news::open_discord_invite,
             links::open_external_link,
             mods::mods_list,
+            mod_scanner::mods_scan,
             mods::mods_toggle,
             mods::mods_delete,
             mods::mods_install_local,

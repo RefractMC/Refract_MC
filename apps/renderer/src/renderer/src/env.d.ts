@@ -29,6 +29,10 @@ declare global {
   const __APP_VERSION__: string
   const __APP_UPDATER_ENABLED__: boolean
   interface Window {
+    // Injected natively, and only when the main window was created transparent.
+    __REFRACT_WINDOW_TRANSPARENT__?: boolean
+    // Injected with the flag above where the platform offers a blur-behind material.
+    __REFRACT_WINDOW_BLUR__?: boolean
     api: {
       operations: {
         list: () => Promise<NativeOperation[]>
@@ -67,6 +71,7 @@ declare global {
           startMinimized?: boolean
           launchMinimizesToTray?: boolean
           reopenOnGameExit?: boolean
+          windowTransparency?: boolean
           showCat?: boolean
           analyticsEnabled?: boolean
           analyticsNoticeShown?: boolean
@@ -254,6 +259,9 @@ declare global {
         startResizeDragging: (direction: 'East' | 'North' | 'NorthEast' | 'NorthWest' | 'South' | 'SouthEast' | 'SouthWest' | 'West') => void
         isMaximized: () => Promise<boolean>
         onMaximizedChange: (callback: (isMaximized: boolean) => void) => () => void
+        transparencyActive: () => boolean
+        blurAvailable: () => boolean
+        setBackdrop: (blur: boolean, dark: boolean) => Promise<void>
       }
       activity: {
         list: () => Promise<Array<{ id: string; label: string; ts: number }>>
@@ -297,6 +305,7 @@ declare global {
         onDone: (cb: (data: { projectId: string; instanceId?: string; error?: string; stats?: import('@/lib/api').InstallStats }) => void) => () => void
       }
       mods: {
+        scan: (instanceId: string) => Promise<{ scannedMods: number; complete: boolean; findings: Array<{ id: string; severity: string; code: string; filename: string; evidence: string }> }>
         list:           (instanceId: string) => Promise<Array<{ filename: string; displayName: string; type: 'mod' | 'resourcepack' | 'shader' | 'datapack'; enabled: boolean; sizeKb: number; iconDataUrl?: string }>>
         verify:         (instanceId: string, repair?: boolean) => Promise<Array<{ projectId: string; name: string; fileName: string; status: 'ok' | 'missing' | 'corrupt' | 'unverifiable'; repaired?: boolean; error?: string }>>
         planDeps:       (payload: unknown) => Promise<import('@refract/core').ResolvedDep[]>

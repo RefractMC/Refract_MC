@@ -9,8 +9,8 @@ tags:
   - architecture
 status: living
 created: 2026-07-19
-updated: 2026-09-30
-project_version: 1.4.0
+updated: 2026-10-15
+project_version: 1.5.0
 repository: https://github.com/RefractMC/Refract_MC
 ---
 
@@ -20,7 +20,7 @@ repository: https://github.com/RefractMC/Refract_MC
 > This is the shared, Obsidian-friendly source of truth for people and AI assistants working on Refract. It describes the project as implemented in the repository, not only as advertised. Update it whenever architecture, commands, persisted data, release steps, or major features change.
 
 > [!info] Snapshot
-> Reviewed for the 1.4.0 release on 2026-08-22. The root `package.json` version is older and is not the desktop release version.
+> Prepared for the 1.5.0 release on 2026-10-15. The root `package.json` version is older and is not the desktop release version.
 
 ## Quick facts
 
@@ -86,7 +86,7 @@ The most important architectural rule is: UI components call the stable `api.*` 
 | --- | --- | --- |
 | `apps/renderer` | Shared React renderer | The live UI source is nested under `src/renderer/src`. |
 | `apps/tauri` | Production desktop application | Vite host plus the Rust/Tauri backend. |
-| `packages/core` | Shared TypeScript models and helpers | Contains instance/content types and some older Node-oriented launcher code. Rust is authoritative for native runtime behavior. |
+| `packages/core` | Shared TypeScript models and helpers | Contains shared instance/content/Java types and browser-safe helpers. Rust owns native runtime behavior. |
 | `packages/plugin-api` | Minimal public plugin type contract | Interfaces exist, but no complete runtime plugin loader is present. |
 | `locales` | Translation JSON | English is the schema/fallback; Ukrainian and Simplified Chinese are registered. |
 | `logo` | Brand and README assets | Includes icons and the current screenshot. |
@@ -119,11 +119,14 @@ The most important architectural rule is: UI components call the stable `api.*` 
 ### Startup
 
 1. Tauri creates a maximized, centered, frameless `1280 x 800` main window with a `900 x 600` minimum.
+   The window is declared in `tauri.conf.json` with `create: false` and built transparent in
+   `window_appearance.rs` from that config, so see-through themes can switch live (see Themes).
    The window starts hidden while native initialization creates a localized Show/Quit tray menu.
    It stays in the tray only when both `startMinimized` and `minimizeToTray` are enabled;
    otherwise it is shown. A missing tray uses taskbar minimization for background startup.
 2. The single-instance plugin focuses the existing window when a second process starts.
-3. Deep links, dialogs, updater, and process plugins are registered.
+3. Deep links, dialogs, and updater plugins are registered. Refract's native
+   lifecycle commands own quit and update restart behavior.
 4. Linux requests WebKitGTK's shared-memory renderer transport by default to avoid hardware DMA-BUF freezes while keeping accelerated compositing available where supported. Explicit `WEBKIT_DISABLE_DMABUF_RENDERER` or `WEBKIT_DMABUF_RENDERER_FORCE_SHM` environment variables take precedence.
 5. Analytics initializes, but sends nothing if the build has no `GA_API_SECRET` or the user opted out.
 6. A blocking worker attempts recovery of interrupted instance updates/restores before Quick Play launches. Pending recovery blocks guarded mutations and launches, including alternate instance IDs that share the affected folders. Failed recovery can be retried from the global recovery notice.
@@ -157,7 +160,7 @@ OS-level ExitRequested uses the same handshake; approved final exit and restart 
 `app_updates.rs` creates update resources using the configured release endpoint and public
 key, with shared maintenance ownership for checks and downloads. It preserves Tauri resources during the Windows
 pre-launch hook so a rejected installer launch can still return to a usable window/tray.
-The Rust updater is 2.13.1 (checked Windows launch), and the required Tauri runtime/direct
+The Rust updater is 2.13.2 (checked Windows installer launch), and the required Tauri runtime/direct
 JS API are 2.12.0. All renderer updater-plugin permissions, direct restart and window-destroy
 permissions are removed. The facade calls only Refract's native updater commands. Each native
 resource owns its SDK handle, verified bytes and installed state; download/install attempts
@@ -168,6 +171,10 @@ or renderer-controlled endpoints. The facade validates metadata before construct
 Checks have a 20-second total timeout; downloads have a 30-minute total
 timeout, with 20-second connect and 30-second read limits. Native checks also honor the
 build-time `REFRACT_UPDATER_ENABLED=false` used by Nix.
+On macOS, the SDK stages updates on the app's volume and swaps bundles where supported,
+otherwise restoring the previous app after an install failure. If restoration fails, it
+retains the previous app and reports its location. Actual macOS installer verification
+remains pending.
 Installer-stall diagnostics/recovery, reconnecting UI state after renderer loss, exhaustive
 operation coverage and native/cross-platform verification
 remain unfinished. Dependency/source checks do not prove real Windows installer recovery.
@@ -287,6 +294,9 @@ Server invites can be kept as linked records. Linked records live outside Minecr
 - Built-in definitions are `lib/themes/dark.json` and `light.json`.
 - The theme engine translates theme JSON into CSS variables.
 - Custom theme JSON files are stored natively under the data directory's `themes` folder.
+- Theme colors accept `#RRGGBBAA`; opaque colors keep the `#RRGGBB` form, so existing themes are unchanged. The editor adds a 0-100% alpha slider to every color.
+- A Background (`bg-base`) alpha below 100% makes the window see-through, live and without a restart. The main window and webview are created transparent unless the `windowTransparency` config setting (default `true`, applied on the next start, kept by Settings reset) or `REFRACT_DISABLE_WINDOW_TRANSPARENCY=1` turns it off for systems that render it incorrectly; opaque themes still paint opaque backgrounds, so they look as before. Initialization-script flags report native support (`api.window.transparencyActive()`, `api.window.blurAvailable()`), and the theme engine then sets `html[data-window-transparent]` and calls `window_set_backdrop(blur, dark)`. By default the window is clear and the desktop shows through sharply. A theme's optional `windowBlur` adds a blur-behind material: Acrylic on Windows 11 22H2+ (build 22523), plain blur on older Windows, vibrancy on macOS; on Windows `dark` sets the window's dark-mode attribute so the Acrylic tint matches the theme. Mica is not used because it is opaque and never shows the desktop. Linux has no blur API and relies on the compositor. macOS builds enable Tauri's `macos-private-api`, which rules out Mac App Store distribution.
+- `prefers-reduced-transparency` forces solid root, chrome and panel fills through the engine's `--bg-opaque` and `--surface-opaque` variables.
 - The persisted accent override is reapplied to built-in themes.
 - Global tokens and compatibility styles live in `styles/globals.css`.
 - Theme `colors.radius` sets the base `--radius`; the `--radius-xs` through
@@ -692,6 +702,7 @@ Current audit exceptions:
 
 - `RUSTSEC-2024-0429` for `glib 0.18.5`, blocked by the Tauri/Wry GTK3 stack.
 - `RUSTSEC-2026-0194` and `RUSTSEC-2026-0195` for `quick-xml 0.39` through `plist`, blocked until upstream permits `quick-xml >= 0.41`; current use is trusted macOS plist metadata.
+- `RUSTSEC-2026-0367`, `RUSTSEC-2026-0368` and `RUSTSEC-2026-0369` for ZIP 8 through libsodium-sys-stable's build dependency; remove when a compatible upstream release uses patched ZIP.
 
 The exact active ignores live in `.github/workflows/security-audit.yml`; revisit and remove them when upstream releases allow it.
 
@@ -768,6 +779,7 @@ NixOS package and development environment:
 ```sh
 nix build
 nix develop
+nix flake check --no-update-lock-file
 ```
 
 The Nix package builds Refract from source, exposes Java 8, 17, 21, and 25 to
@@ -775,6 +787,19 @@ the launcher, and supplies the native libraries used by Minecraft. It disables
 the application self-updater because the Nix store is immutable; updates are
 performed through Nix. A desktop Secret Service provider remains required for
 authenticated accounts.
+
+Package metadata generation uses Python 3 and Nix on x86_64 Linux. It verifies
+published release assets and exact-tag source/dependency hashes before writing
+manifests. Release dependency hashes are separate from the current flake's hash.
+See [packaging instructions](docs/PACKAGING.md) for generation, real Nix checks,
+and hash refresh commands. Nix files use LF line endings, including on Windows.
+
+Offline package metadata checks:
+
+```sh
+python -B -m unittest discover -s packaging/scripts -p 'test_*.py'
+python -B packaging/scripts/validate-packages.py
+```
 
 `pnpm build` uses `tauri.local.conf.json`, disables updater artifact creation, and creates an unsigned local installer. `build:signed` uses production updater configuration and needs the Tauri signing secrets.
 
@@ -799,20 +824,29 @@ instance ownership and vault initialization. `pnpm check:contracts` validates lo
 types, array lengths and interpolation with English fallbacks, plus registered IPC
 command names and explicit argument objects. Dynamic payloads and event/result shapes
 still need integration coverage. The regression workflow runs these checks, scoped lint,
-renderer build, Rust formatting/check/tests on all four supported platform runners.
+renderer build, Rust formatting and tests on all four supported platform runners. `cargo test`
+already compiles everything `cargo check` would, so CI does not run a separate check.
 
 ## CI and release automation
 
 | Workflow | Trigger | Result |
 | --- | --- | --- |
 | `development-builds.yml` | Push to `main` or manual | Unsigned Windows, macOS ARM/Intel, and Linux artifacts retained for 14 days. |
-| `regression.yml` | PR, push to `main`, manual | Windows, Linux, macOS ARM/Intel renderer and native regression checks. |
-| `security-audit.yml` | PR, push to `main`, weekly, manual | pnpm audit, cargo audit with documented ignores, cargo check, and renderer typecheck. |
+| `regression.yml` | PR, push to `main`, manual | Four-platform renderer/native regression and Linux package metadata checks. |
+| `packaging.yml` | PRs that change Nix, dependency, configuration, or helper files; every push to `main`; manual | Real Nix helper evaluation, flake checks, Linux ARM evaluation, and a full Linux x64 Nix build whose sandboxed Rust tests use the dev profile. |
+| `security-audit.yml` | PR, push to `main`, weekly, manual | Lockfile-only pnpm audit and cargo audit with documented ignores. Compilation and typechecking live in `regression.yml`. |
 | `release-tauri.yml` | `v*.*.*` tag or manual | Multi-platform draft GitHub release, updater artifacts, stable filenames, and rewritten `latest.json`. |
 | `publish-aur.yml` | Published stable release or manual | Downloads the stable RPM, updates PKGBUILD/checksum and `.SRCINFO`, then pushes `refract-launcher-bin` to AUR. |
 | `update-package-manifests.yml` | Published stable release or manual | Refreshes package hashes and opens a pull request; it never pushes package metadata directly to `main`. |
 | `build-msix.yml` | Manual, published tag | Builds and signs an optional MSIX package, then uploads it to the selected release when certificate secrets exist. |
 | `discord-changelog.yml` | Published release or manual | Posts the matching `CHANGELOG.md` section through a Discord webhook. |
+
+Rust build caches are saved only from `main` (`save-if`). Pull request runs restore the `main` cache but do not save their own, because GitHub scopes those caches to `refs/pull/N/merge`, where nothing else can reuse them, and they count against the repository's 10 GB cache quota. Workflow scripts read dispatch inputs through `env:` instead of interpolating `${{ inputs.* }}` into `run:` source.
+
+Dependabot checks npm, Cargo, and GitHub Actions weekly. React and its type packages
+share one update group. Minor and patch development-tool updates are grouped separately,
+and minor and patch Tauri framework updates group `tauri` with `tauri-build`.
+Major native dependency updates remain separate for compatibility review.
 
 ### Release sequence
 
@@ -820,10 +854,14 @@ renderer build, Rust formatting/check/tests on all four supported platform runne
 2. Synchronize the desktop version across renderer, Tauri package, Rust crate/Tauri config, and packaging metadata. Do not use the old root package version as the release source.
 3. Commit and tag `vX.Y.Z`, or manually dispatch the Tauri release workflow with the intended tag.
 4. Wait for Windows x64, macOS ARM64, macOS Intel, and Linux x64 builds.
-5. Review the draft release and its `latest.json`, signatures, stable filenames, and installers before publishing.
+5. Wait for the entire release workflow to finish green, review the completed draft, then click Publish release. Running or failed drafts are incomplete.
 6. Publishing triggers the Discord announcement, stable AUR package workflow, and package-manifest pull request workflow.
 
-The finalizer rewrites updater URLs to stable filenames such as `Refract-Windows-x64.exe`, `Refract-macOS-arm64.app.tar.gz`, `Refract-macOS-x64.app.tar.gz`, `Refract-Linux-x86_64.AppImage`, `Refract-Linux-amd64.deb`, and `Refract-Linux-x86_64.rpm`. It rejects a UTF-8 BOM, invalid manifest structure, or a manifest version that differs from the release tag. It then matches every manifest URL filename to one release asset and requires an authenticated HTTP 200 HEAD response before uploading `latest.json` or removing versioned duplicates.
+The package-manifest workflow uses `GITHUB_TOKEN`. See
+[packaging instructions](docs/PACKAGING.md) for the required Actions permissions
+and workflow approval.
+
+Platform build jobs have read-only repository access and no Rust build cache, because a tag run cannot restore caches saved under another tag. Platform builds stage eight canonical packages and six updater signatures in temporary Actions artifacts. One finalizer uses `packaging/scripts/release.py` to require complete inputs, generate one updater manifest and extract the exact tagged changelog section. It creates or reuses a matching unpublished draft and uploads only eight packages plus `latest.json`, then requires exactly nine release assets. No versioned files are uploaded to Releases. Per-tag concurrency queues overlapping runs. The same notes parser builds Unicode-safe Discord announcements from the release tag.
 
 ### Release secrets
 
@@ -858,14 +896,14 @@ Never commit private signing material. The updater public key in `tauri.conf.jso
 ## Transitional areas and maintenance cautions
 
 > [!warning] Do not confuse historical code with the production runtime
-> Comments saying "Rust port of" refer to the Electron-to-Tauri migration. The current production native backend is Rust. Some TypeScript core files still contain Node process/filesystem logic and `packages/core/src/auth/index.ts` still throws `Not implemented`; those are not the live Tauri authentication path.
+> Comments saying "Rust port of" refer to the Electron-to-Tauri migration. The current production native backend is Rust. The unused TypeScript launch builder, Node Java detector and authentication stub have been removed. `packages/core/src/java-manager/index.ts` retains only the Java inventory type used by the renderer. Native authentication, Java discovery and launching live in Rust.
 
 - The package name `@refract/tauri-poc` is historical even though Tauri is production. Renaming affects scripts and release automation, so treat it as a deliberate migration.
 - `packages/plugin-api` currently defines only `LauncherPlugin` and `PluginContext`; do not promise plugin loading without implementing discovery, sandboxing, lifecycle, and UI integration.
 - `locales/README.md` contains a few old path examples. The current files live under `apps/renderer/src/renderer/src/...`; verify paths against the tree.
 - Old source comments can describe earlier scope. Trust registered commands and current call paths over historical comments.
 - The production updater public key is already configured. Older release documentation text about replacing a placeholder is no longer the current state.
-- The root `package.json` version (`1.0.1`) is stale relative to the desktop packages (`1.4.0`). Use Tauri/Cargo/renderer versions and the release tag when determining app version.
+- The root `package.json` version (`1.0.1`) is stale relative to the desktop packages (`1.5.0`). Use Tauri/Cargo/renderer versions and the release tag when determining app version.
 - NeoForge version resolution strips the leading `1.` for legacy Minecraft releases but preserves the full year-based version, such as `26.1.2`.
 - Large route files (`routes/index.tsx`, `browse/index.tsx`, and `modpacks/index.tsx`) contain substantial page logic. Refactors should preserve query invalidation, event cleanup, modal scroll locking, localization, and install state.
 - Browser preview fallbacks can hide native integration defects. Always test meaningful native work in Tauri.
@@ -930,3 +968,19 @@ Refract began as an Electron-based launcher and accumulated instance management,
 ---
 
 Last reviewed: 2026-08-22. Treat this as a living note, not an immutable specification.
+
+### Mod scanner foundation (incomplete)
+
+`mod_scanner.rs` exposes `mods_scan` through `api.mods.scan`. It performs local,
+bounded archive inspection on a blocking worker under the instance operation guard.
+It rejects linked files and unsafe archive paths and bounds metadata reads. Results
+always indicate incomplete compatibility analysis. Dependency evaluation, loader
+version semantics, caching, cancellation and pre-launch integration are not yet
+implemented. No files are changed and no network requests are made. This is not a
+release-ready compatibility scanner.
+
+The instance mod dialog now includes a localized scanner panel with manual scans,
+TanStack Query state, severity filters and expandable evidence. Fabric/Quilt JSON
+IDs are inspected for repeated declarations across enabled archives; these are
+warnings pending loader-aware evaluation. Reports remain incomplete, including
+empty directories. The UI offers no automatic file mutations.

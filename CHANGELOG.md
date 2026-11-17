@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- Remove unused legacy TypeScript authentication, Java detection and launch implementations left after the Tauri migration.
+
+- Add a local mod archive inspection panel with severity filters and metadata details. Compatibility analysis remains incomplete; dependency and version checks are not yet available.
+
+
+## Unreleased
+
+### Fixes
+
+* Clear incompatible loader selections when changing an instance's Minecraft version or loader, and ignore outdated loader-version lists.
+* Apply custom theme corner settings consistently across cards, dialogs, buttons, inputs, and loading placeholders.
+
+### Security
+
+* Update the launcher's ZIP library and remove unused updater ZIP support to address archive extraction advisories.
+
+## 1.5.0
+
 ### Changed
 
 * Standardized the application executable name as `refract` (`refract.exe` on Windows). Custom scripts and Linux window rules using `refract-tauri` need updating.
@@ -14,11 +32,11 @@
 * Recovery notices and restore controls for interrupted modpack changes.
 * A private log preview so you can review the text before sharing it.
 * A reset review that lets you choose whether to remove accounts and unlink external instances.
+* Theme colors can now be partly transparent. Lower the Background alpha to let your desktop show through the launcher, optionally blurred. Turn off Window transparency in Settings if the window draws incorrectly.
 
 ### Fixes
 
-* Clear incompatible loader selections when changing an instance's Minecraft version or loader, and ignore outdated loader-version lists.
-* Apply custom theme corner settings consistently across cards, dialogs, buttons, inputs, and loading placeholders.
+* Fix Nix package builds and release package metadata checksums.
 * Improve Linux rendering stability while keeping accelerated compositing available.
 * Preserve installed mods, resource packs, shaders, and datapacks when replacements fail, including disabled files.
 * Make saved mod profiles and mod removal report failures clearly and recover interrupted changes.
@@ -38,8 +56,11 @@
 
 ### Security
 
+* Update rustls to 0.23.46 to address four TLS security advisories.
 * Remove sensitive information from shared logs and keep account tokens inside native credential storage.
 * Update dependencies to address reported security vulnerabilities.
+
+Full comparison: [v1.4.0...v1.5.0](https://github.com/RefractMC/Refract_MC/compare/v1.4.0...v1.5.0)
 
 ## 1.4.0
 

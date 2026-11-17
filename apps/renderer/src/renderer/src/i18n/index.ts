@@ -30,6 +30,7 @@ function i(template: string, params: Record<string, string | number>): string {
 
 function build(l: Locale) {
   return {
+    modScanner: { ...l.modScanner },
     activityStorage: { ...l.activityStorage },
     settingsReset: { ...l.settingsReset },
     windowLifecycle: { ...l.windowLifecycle },
@@ -145,6 +146,7 @@ function build(l: Locale) {
       imageOpacity:  (p: number)  => i(l.themes.imageOpacity, { p }),
       backgroundDim: (p: number)  => i(l.themes.backgroundDim, { p }),
       blur:          (px: number) => i(l.themes.blur, { px }),
+      alpha:         (p: number)  => i(l.themes.alpha, { p }),
     },
 
     news: { ...l.news },
