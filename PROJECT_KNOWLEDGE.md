@@ -705,8 +705,8 @@ Additional optional settings used by the UI include minimize/start behavior, reo
 Current audit exceptions:
 
 - `RUSTSEC-2024-0429` for `glib 0.18.5`, blocked by the Tauri/Wry GTK3 stack.
-- `RUSTSEC-2026-0194` and `RUSTSEC-2026-0195` for `quick-xml 0.39` through `plist`, blocked until upstream permits `quick-xml >= 0.41`; current use is trusted macOS plist metadata.
-- `RUSTSEC-2026-0367`, `RUSTSEC-2026-0368` and `RUSTSEC-2026-0369` for ZIP 8 through libsodium-sys-stable's build dependency; remove when a compatible upstream release uses patched ZIP.
+- `RUSTSEC-2026-0387` for Stronghold's crypto-bigint dependency through secp256k1 procedures. Refract uses the client store and password-based snapshots.
+- `RUSTSEC-2026-0620` for Stronghold's curve25519-dalek 4.1.3 dependency. Production builds use stable Rust, which excludes the affected nightly AVX-512 backend on this version.
 
 The exact active ignores live in `.github/workflows/security-audit.yml`; revisit and remove them when upstream releases allow it.
 
