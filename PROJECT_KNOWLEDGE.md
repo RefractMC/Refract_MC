@@ -258,6 +258,10 @@ World sharing is initiated from instance details. Refract resolves and installs 
 
 Server invites can be kept as linked records. Linked records live outside Minecraft's `servers.dat`, are merged into server reads, and retain a stable link ID for a future account-backed synchronization relay. The current implementation shares links out of band and does not provide remote friend delivery or live relay updates.
 
+Minecraft server-status pings share a five-second deadline across address resolution,
+connection, and I/O. The launcher validates the response packet ID and lengths before
+parsing the player counts and caps the status frame at 128 KiB.
+
 
 ## Renderer architecture
 
