@@ -1,0 +1,9 @@
+[package]
+name = "windows_x86_64_msvc"
+version = "0.36.1"
+edition = "2021"
+publish = false
+
+[dependencies]
+# Both versions supply windows.lib. 0.42.2 uses the desktop synchronization DLL.
+desktop-imports = { package = "windows_x86_64_msvc", version = "=0.42.2" }
