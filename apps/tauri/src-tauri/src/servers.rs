@@ -6,10 +6,11 @@ use crate::{paths, persistence};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
-use std::io::{Read, Write};
-use std::net::{TcpStream, ToSocketAddrs};
+use std::io;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpStream;
 
 #[derive(Deserialize)]
 struct ServersDat {
@@ -290,25 +291,19 @@ fn write_varint(buf: &mut Vec<u8>, value: i32) {
     }
 }
 
-fn read_varint<R: Read>(r: &mut R) -> std::io::Result<i32> {
-    let mut num: u32 = 0;
-    let mut shift = 0;
-    loop {
-        let mut b = [0u8; 1];
-        r.read_exact(&mut b)?;
-        num |= ((b[0] & 0x7F) as u32) << shift;
-        if b[0] & 0x80 == 0 {
+async fn read_varint(reader: &mut (impl AsyncRead + Unpin)) -> io::Result<i32> {
+    let mut value = 0u32;
+    for shift in (0..=28).step_by(7) {
+        let byte = reader.read_u8().await?;
+        if shift == 28 && byte > 0x0f {
             break;
         }
-        shift += 7;
-        if shift >= 35 {
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::InvalidData,
-                "varint too long",
-            ));
+        value |= u32::from(byte & 0x7f) << shift;
+        if byte & 0x80 == 0 {
+            return Ok(value as i32);
         }
     }
-    Ok(num as i32)
+    Err(io::Error::new(io::ErrorKind::InvalidData, "invalid VarInt"))
 }
 
 fn write_string(buf: &mut Vec<u8>, s: &str) {
@@ -326,67 +321,204 @@ fn packet(id: i32, body: &[u8]) -> Vec<u8> {
     out
 }
 
-fn ping(host: &str, port: u16) -> std::io::Result<(i64, i64, u128)> {
-    let addr = (host, port).to_socket_addrs()?.next().ok_or_else(|| {
-        std::io::Error::new(std::io::ErrorKind::NotFound, "could not resolve host")
-    })?;
-    let mut stream = TcpStream::connect_timeout(&addr, Duration::from_secs(5))?;
-    stream.set_read_timeout(Some(Duration::from_secs(5)))?;
-    stream.set_write_timeout(Some(Duration::from_secs(5)))?;
+const STATUS_TIMEOUT: Duration = Duration::from_secs(5);
+// Leave room for the full vanilla response string, including its UTF-8 encoding
+// and packet headers.
+const MAX_STATUS_FRAME: usize = 128 * 1024;
 
-    // Handshake (next state = 1 status) + status request.
-    let mut hs = Vec::new();
-    write_varint(&mut hs, -1); // protocol version (unknown)
-    write_string(&mut hs, host);
-    hs.extend_from_slice(&port.to_be_bytes());
-    write_varint(&mut hs, 1);
+#[derive(Deserialize)]
+struct StatusResponse {
+    players: Option<PlayerCounts>,
+}
 
-    let start = Instant::now();
-    stream.write_all(&packet(0x00, &hs))?;
-    stream.write_all(&packet(0x00, &[]))?; // status request
+#[derive(Default, Deserialize)]
+struct PlayerCounts {
+    online: Option<u32>,
+    max: Option<u32>,
+}
 
-    let _len = read_varint(&mut stream)?;
-    let _id = read_varint(&mut stream)?;
-    let json_len = read_varint(&mut stream)? as usize;
-    if json_len == 0 || json_len > 4 * 1024 * 1024 {
-        return Err(std::io::Error::new(
-            std::io::ErrorKind::InvalidData,
-            "bad status length",
+async fn read_status(reader: &mut (impl AsyncRead + Unpin)) -> io::Result<PlayerCounts> {
+    let frame_len = read_varint(reader).await? as usize;
+    if !(3..=MAX_STATUS_FRAME).contains(&frame_len) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "invalid status frame length",
         ));
     }
-    let mut buf = vec![0u8; json_len];
-    stream.read_exact(&mut buf)?;
-    let latency = start.elapsed().as_millis();
 
-    let v: Value = serde_json::from_slice(&buf)
-        .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
-    let online = v["players"]["online"].as_i64().unwrap_or(0);
-    let max = v["players"]["max"].as_i64().unwrap_or(0);
-    Ok((online, max, latency))
+    let mut frame = vec![0; frame_len];
+    reader.read_exact(&mut frame).await?;
+    let mut payload = frame.as_slice();
+    if read_varint(&mut payload).await? != 0 {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "unexpected status packet ID",
+        ));
+    }
+    let json_len = read_varint(&mut payload).await? as usize;
+    if json_len == 0 || json_len != payload.len() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "invalid status JSON length",
+        ));
+    }
+
+    let response: StatusResponse = serde_json::from_slice(payload)
+        .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+    Ok(response.players.unwrap_or_default())
+}
+
+async fn ping(host: &str, port: u16, timeout: Duration) -> io::Result<(PlayerCounts, u128)> {
+    tokio::time::timeout(timeout, async {
+        let addr = tokio::net::lookup_host((host, port))
+            .await?
+            .next()
+            .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "could not resolve host"))?;
+        let mut stream = TcpStream::connect(addr).await?;
+
+        let mut handshake = Vec::new();
+        write_varint(&mut handshake, -1); // protocol version (unknown)
+        write_string(&mut handshake, host);
+        handshake.extend_from_slice(&port.to_be_bytes());
+        write_varint(&mut handshake, 1); // next state is status
+
+        let start = Instant::now();
+        stream.write_all(&packet(0x00, &handshake)).await?;
+        stream.write_all(&packet(0x00, &[])).await?;
+        let counts = read_status(&mut stream).await?;
+        Ok((counts, start.elapsed().as_millis()))
+    })
+    .await
+    .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "server status deadline exceeded"))?
+}
+
+fn status_address(address: &str) -> (&str, u16) {
+    const DEFAULT_PORT: u16 = 25565;
+    if let Some((host, suffix)) = address.strip_prefix('[').and_then(|s| s.split_once(']')) {
+        let port = suffix.strip_prefix(':').and_then(|s| s.parse().ok());
+        return (host, port.unwrap_or(DEFAULT_PORT));
+    }
+    if let Some((host, port)) = address.rsplit_once(':') {
+        if let Ok(port) = port.parse() {
+            return (host, port);
+        }
+    }
+    (address, DEFAULT_PORT)
 }
 
 /// Ping a server's status (players online/max + latency). Null on failure.
 #[tauri::command]
 pub async fn ping_server(ip: String) -> Option<Value> {
-    // host[:port] — default port 25565. (No SRV resolution.)
-    let (host, port) = match ip.rfind(':') {
-        Some(i) => match ip[i + 1..].parse::<u16>() {
-            Ok(port) => (ip[..i].to_string(), port),
-            Err(_) => (ip.clone(), 25565u16),
-        },
-        _ => (ip.clone(), 25565u16),
-    };
-    tauri::async_runtime::spawn_blocking(move || {
-        ping(&host, port).ok().map(|(online, max, latency_ms)| json!({ "online": online, "max": max, "latencyMs": latency_ms as u64 }))
-    })
-    .await
-    .ok()
-    .flatten()
+    let address = normalize_server_address(&ip).ok()?;
+    let (host, port) = status_address(&address);
+    let (counts, latency_ms) = ping(host, port, STATUS_TIMEOUT).await.ok()?;
+    Some(json!({
+        "online": counts.online.unwrap_or_default(),
+        "max": counts.max.unwrap_or_default(),
+        "latencyMs": latency_ms as u64,
+    }))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn status_packet(id: i32, json: &[u8]) -> Vec<u8> {
+        let mut body = Vec::new();
+        write_varint(&mut body, json.len() as i32);
+        body.extend_from_slice(json);
+        packet(id, &body)
+    }
+
+    fn test_runtime() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap()
+    }
+
+    #[test]
+    fn status_reads_counts_and_allows_hidden_player_info() {
+        test_runtime().block_on(async {
+            let frame = status_packet(
+                0,
+                br#"{"players":{"online":2,"max":20,"sample":[]},"description":{"text":"hi"}}"#,
+            );
+            let counts = read_status(&mut frame.as_slice()).await.unwrap();
+            assert_eq!((counts.online, counts.max), (Some(2), Some(20)));
+
+            let frame = status_packet(0, br#"{"description":"hi"}"#);
+            let counts = read_status(&mut frame.as_slice()).await.unwrap();
+            assert_eq!((counts.online, counts.max), (None, None));
+        });
+    }
+
+    #[test]
+    fn status_rejects_invalid_frames() {
+        test_runtime().block_on(async {
+            let mut oversized = Vec::new();
+            write_varint(&mut oversized, MAX_STATUS_FRAME as i32 + 1);
+            let mut truncated = status_packet(0, b"{}");
+            truncated.pop();
+            for (name, frame) in [
+                ("wrong packet ID", status_packet(1, b"{}")),
+                ("JSON shorter than declared", packet(0, &[3, b'{', b'}'])),
+                ("JSON longer than declared", packet(0, &[1, b'{', b'}'])),
+                ("oversized frame", oversized),
+                ("truncated frame", truncated),
+                ("overflowing VarInt", vec![0x80, 0x80, 0x80, 0x80, 0x10]),
+                (
+                    "negative player count",
+                    status_packet(0, br#"{"players":{"online":-1}}"#),
+                ),
+                ("invalid JSON", status_packet(0, b"{]")),
+            ] {
+                assert!(
+                    read_status(&mut frame.as_slice()).await.is_err(),
+                    "accepted {name}"
+                );
+            }
+        });
+    }
+
+    #[test]
+    fn ping_deadline_covers_incomplete_replies() {
+        test_runtime().block_on(async {
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let port = listener.local_addr().unwrap().port();
+            let (sent, mut received) = tokio::sync::oneshot::channel();
+            let server = tokio::spawn(async move {
+                let (mut stream, _) = listener.accept().await.unwrap();
+                let handshake_len = read_varint(&mut stream).await.unwrap() as usize;
+                let mut requests = vec![0; handshake_len + 2];
+                stream.read_exact(&mut requests).await.unwrap();
+                assert_eq!(&requests[handshake_len..], &[1, 0]);
+
+                stream.write_all(&[4, 0]).await.unwrap();
+                sent.send(()).unwrap();
+                std::future::pending::<()>().await;
+            });
+
+            let result = ping("127.0.0.1", port, Duration::from_millis(250)).await;
+            assert!(matches!(result, Err(e) if e.kind() == io::ErrorKind::TimedOut));
+            assert!(
+                received.try_recv().is_ok(),
+                "peer never sent the partial reply"
+            );
+            server.abort();
+        });
+    }
+
+    #[test]
+    fn splits_normalized_status_addresses() {
+        assert_eq!(
+            status_address("play.example.com"),
+            ("play.example.com", 25565)
+        );
+        assert_eq!(status_address("localhost:24454"), ("localhost", 24454));
+        assert_eq!(status_address("[::1]"), ("::1", 25565));
+        assert_eq!(status_address("[::1]:24454"), ("::1", 24454));
+    }
 
     #[test]
     fn accepts_minecraft_server_addresses() {
