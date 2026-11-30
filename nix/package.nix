@@ -82,7 +82,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
     inherit (finalAttrs) pname version src;
     pnpm = pnpm_11;
     fetcherVersion = 4;
-    hash = "sha256-mCV0R3zJ9TdrybQPvi4JblxEGhFB4i/FTiCPxmfV178=";
+    hash = "sha256-BrgAzB95cEF9qLqXesOM0/HDfejT98Bf5r26+p7c+28=";
   };
 
   nativeBuildInputs = [
