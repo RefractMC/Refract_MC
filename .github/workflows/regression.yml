@@ -87,3 +87,17 @@ jobs:
       - name: Rust regression tests
         working-directory: apps/tauri/src-tauri
         run: cargo test --locked
+
+      - name: Locate Windows native crash
+        if: failure() && runner.os == 'Windows'
+        working-directory: apps/tauri/src-tauri
+        shell: pwsh
+        run: |
+          $artifacts = cargo test --locked --lib --no-run --message-format=json | ForEach-Object { $_ | ConvertFrom-Json }
+          $exe = ($artifacts | Where-Object { $_.executable -and $_.profile.test }).executable
+          $debugger = Get-Command lldb.exe -ErrorAction SilentlyContinue
+          if ($debugger) {
+            & $debugger.Source --batch -o run -k 'thread backtrace all' -- $exe --test-threads=1
+          } else {
+            & $exe --test-threads=1
+          }
