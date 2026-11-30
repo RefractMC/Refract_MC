@@ -93,11 +93,14 @@ jobs:
         working-directory: apps/tauri/src-tauri
         shell: pwsh
         run: |
-          $artifacts = cargo test --locked --lib --no-run --message-format=json | ForEach-Object { $_ | ConvertFrom-Json }
-          $exe = ($artifacts | Where-Object { $_.executable -and $_.profile.test }).executable
-          $debugger = Get-Command lldb.exe -ErrorAction SilentlyContinue
-          if ($debugger) {
-            & $debugger.Source --batch -o run -k 'thread backtrace all' -- $exe --test-threads=1
+          cargo test --locked --lib -- --test-threads=1 --nocapture
+          Get-WinEvent -FilterHashtable @{LogName='Application'; Id=1000; StartTime=(Get-Date).AddMinutes(-10)} -ErrorAction SilentlyContinue | Select-Object -First 3 -ExpandProperty Message
+          $cdb = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits" -Filter cdb.exe -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.Directory.Name -eq 'x64' } | Select-Object -First 1
+          if ($cdb) {
+            cargo test --locked --lib --config "target.x86_64-pc-windows-msvc.runner=['$($cdb.FullName)', '-g', '-G', '-c', 'sxe av;g;k;q']" -- --test-threads=1
           } else {
-            & $exe --test-threads=1
+            $gdb = (Get-Command gdb.exe -ErrorAction SilentlyContinue).Source
+            if ($gdb) {
+              cargo test --locked --lib --config "target.x86_64-pc-windows-msvc.runner=['$gdb', '-batch', '-ex', 'run', '-ex', 'bt', '--args']" -- --test-threads=1
+            }
           }
