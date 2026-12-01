@@ -119,14 +119,17 @@ not verify an ARM build or launcher runtime behavior. CI detects stale current
 flake hashes without updating them. The generator verifies published-tag hashes
 when refreshing release metadata.
 
-After changing dependencies, the lockfile, or the Nix fetcher toolchain, refresh
-the current flake's `pnpmDeps.hash` in `nix/package.nix` deliberately:
+After changing pnpm dependencies or the Nix fetcher toolchain, run this from the
+repository root on x86_64 Linux with Nix installed:
 
-1. Temporarily set that hash to an empty string.
-2. Run `nix build --no-link --print-build-logs .#refract.pnpmDeps`.
-3. Copy the `got: sha256-...` value from the expected fixed-output hash mismatch
-   into that field. Other build failures do not establish a checksum.
-4. Repeat the dependency build, then run the full flake checks and package build.
+```sh
+python3 -B packaging/scripts/update-packages.py --current-pnpm-hash
+```
+
+The command builds and verifies the dependency snapshot, then prints its hash.
+It uses the current Git flake source, so add newly created input files to Git
+before running it. Copy the printed hash into `pnpmDeps.hash` in
+`nix/package.nix`. Then run the flake checks and full package build.
 
 Keep this current-source hash separate from the published release's
 `packaging/nixpkgs/package.nix` hashes. Refresh the latter through the metadata

@@ -855,8 +855,9 @@ Rust build caches are saved only from `main` (`save-if`). Pull request runs rest
 Dependabot batches routine npm and Cargo minor and patch updates monthly, with one
 pull request per ecosystem. Major upgrades get their own pull requests. Security
 updates follow the repository's security update settings, and GitHub Actions
-version updates run weekly. When an npm batch changes the pnpm lockfile, refresh
-the dependency hash in `nix/package.nix` for that batch.
+version updates run weekly. When an npm batch changes the lockfile, run
+`python3 -B packaging/scripts/update-packages.py --current-pnpm-hash` and copy
+the printed hash into `nix/package.nix`.
 
 ### Release sequence
 

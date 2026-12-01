@@ -4,6 +4,7 @@
 Requires Nix on x86_64 Linux. Downloads are only hashed, never executed. The Nix
 dependency fetcher builds its pinned tooling and dependency snapshot.
 Example: python packaging/scripts/update-packages.py v1.3.4 --check-only
+Print the current checkout's pnpm hash with --current-pnpm-hash.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ import os
 import re
 import subprocess
 import tempfile
+import tomllib
 import urllib.request
 from pathlib import Path
 
@@ -90,23 +92,7 @@ def dependency_derivation(store_path: str, version: str) -> str:
     return derivation
 
 
-def nix_hashes(tag: str, version: str) -> tuple[str, str]:
-    source = run_nix([
-        "store", "prefetch-file", "--json", "--unpack",
-        f"https://github.com/{REPO}/archive/refs/tags/{tag}.tar.gz",
-    ])
-    try:
-        data = json.loads(source.stdout)
-        source_hash = data["hash"]
-        store_path = data["storePath"]
-    except (ValueError, KeyError, TypeError) as error:
-        raise SystemExit("Nix source prefetch returned invalid JSON metadata") from error
-    if not isinstance(source_hash, str) or not isinstance(store_path, str):
-        raise SystemExit("Nix source prefetch returned invalid hash or store path")
-    validator.sha256_sri(source_hash, "Nix source hash")
-    if not re.fullmatch(r"/nix/store/[0-9a-z]{32}-[^/\n]+", store_path):
-        raise SystemExit("Nix source prefetch returned an invalid store path")
-
+def pnpm_dependency_hash(store_path: str, version: str) -> str:
     derivation = dependency_derivation(store_path, version)
     expression = dependency_arguments(store_path, version)
     probe = run_nix(["build", "--no-link", *expression, "--argstr", "hash", ""], check=False)
@@ -125,7 +111,47 @@ def nix_hashes(tag: str, version: str) -> tuple[str, str]:
     validator.sha256_sri(dependency_hash, "Nix pnpm hash")
     # A dependency failure or unrelated 'got:' line can never publish metadata.
     run_nix(["build", "--no-link", *expression, "--argstr", "hash", dependency_hash])
-    return source_hash, dependency_hash
+    return dependency_hash
+
+
+def nix_hashes(tag: str, version: str) -> tuple[str, str]:
+    source = run_nix([
+        "store", "prefetch-file", "--json", "--unpack",
+        f"https://github.com/{REPO}/archive/refs/tags/{tag}.tar.gz",
+    ])
+    try:
+        data = json.loads(source.stdout)
+        source_hash = data["hash"]
+        store_path = data["storePath"]
+    except (ValueError, KeyError, TypeError) as error:
+        raise SystemExit("Nix source prefetch returned invalid JSON metadata") from error
+    if not isinstance(source_hash, str) or not isinstance(store_path, str):
+        raise SystemExit("Nix source prefetch returned invalid hash or store path")
+    validator.sha256_sri(source_hash, "Nix source hash")
+    if not re.fullmatch(r"/nix/store/[0-9a-z]{32}-[^/\n]+", store_path):
+        raise SystemExit("Nix source prefetch returned an invalid store path")
+
+    return source_hash, pnpm_dependency_hash(store_path, version)
+
+
+def current_pnpm_hash() -> str:
+    snapshot = run_nix(["flake", "metadata", "--json", "--no-update-lock-file", str(ROOT)])
+    try:
+        store_path = json.loads(snapshot.stdout)["path"]
+        if not isinstance(store_path, str) or not re.fullmatch(r"/nix/store/[0-9a-z]{32}-[^/\n]+", store_path):
+            raise ValueError("invalid store path")
+    except (ValueError, KeyError, TypeError) as error:
+        raise SystemExit("Nix flake metadata did not return a valid source store path") from error
+
+    manifest = Path(store_path) / "apps/tauri/src-tauri/Cargo.toml"
+    try:
+        with manifest.open("rb") as source:
+            version = tomllib.load(source)["package"]["version"]
+        if not isinstance(version, str) or not version:
+            raise ValueError("invalid package version")
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        raise SystemExit(f"Could not read the desktop version from the flake source: {error}") from error
+    return pnpm_dependency_hash(store_path, version)
 
 
 def sub_once(text: str, pattern: str, replacement: str, label: str) -> str:
@@ -213,9 +239,17 @@ def publish(texts: dict[str, str]) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("tag", help="published stable release tag, such as v1.3.4")
+    parser.add_argument("tag", nargs="?", help="published stable release tag, such as v1.3.4")
     parser.add_argument("--check-only", action="store_true", help="verify assets, Nix hashes and prepared metadata without modifying files")
+    parser.add_argument("--current-pnpm-hash", action="store_true", help="print the pnpm hash for the current flake source")
     args = parser.parse_args()
+    if args.current_pnpm_hash:
+        if args.tag is not None or args.check_only:
+            parser.error("--current-pnpm-hash must be used on its own")
+        print(current_pnpm_hash())
+        return
+    if args.tag is None:
+        parser.error("specify a release tag or --current-pnpm-hash")
     version = parse_tag(args.tag)
     available = release_assets(args.tag)
     missing = sorted(set(ASSETS.values()) - available)
