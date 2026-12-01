@@ -91,9 +91,25 @@ workaround in the README can be removed.
 
 ## 3. Build signed installers
 
+After the changes for this release have landed, preview the notes from the
+repository root. Use a full checkout with the previous tag and sign in to
+`gh` so the script can look up merged PRs and contributors on GitHub.
+
+```sh
+python3 -B packaging/scripts/changelog.py prepare vX.Y.Z
+python3 -B packaging/scripts/changelog.py prepare vX.Y.Z --write
+```
+
+The first command prints the notes. `--write` adds them to `CHANGELOG.md` and
+deletes the entries it used from `.changes/`. Commit both with the version
+bump. If another PR adds a fragment while the release PR is open, update the
+release branch from its base and regenerate the notes. The changelog check
+will flag any fragments left in the merge result.
+
 Bump the version in `apps/tauri/src-tauri/tauri.conf.json` and the package
 versions, then push a `v*.*.*` tag or run the `Release (Tauri)` workflow
-manually. The workflow builds release artifacts for:
+manually. The workflow checks the release notes and version metadata in the
+tag before building the installers.
 
 - Windows x64
 - macOS Apple Silicon

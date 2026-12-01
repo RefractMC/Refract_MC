@@ -21,7 +21,27 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  preflight:
+    name: Check release metadata
+    runs-on: ubuntu-24.04
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    outputs:
+      commit: ${{ steps.validate.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || github.sha }}
+          persist-credentials: false
+      - name: Validate the release snapshot
+        id: validate
+        run: |
+          python3 -B packaging/scripts/release.py notes "$TAG" > /dev/null
+          commit=$(git rev-parse HEAD)
+          printf 'commit=%s\n' "$commit" >> "$GITHUB_OUTPUT"
+
   release:
+    needs: preflight
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.platform }}
     env:
@@ -47,9 +67,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # Manual recovery runs must build the requested release tag, even
-          # when the workflow itself is dispatched from a repair branch.
-          ref: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.tag || github.ref }}
+          ref: ${{ needs.preflight.outputs.commit }}
 
       - name: Install pnpm
         uses: pnpm/action-setup@v6
@@ -232,7 +250,7 @@ jobs:
 
   finalize:
     name: Prepare complete release draft
-    needs: release
+    needs: [preflight, release]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -242,7 +260,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.tag || github.ref }}
+          ref: ${{ needs.preflight.outputs.commit }}
       - uses: actions/download-artifact@v8
         with:
           pattern: release-*
@@ -254,6 +272,11 @@ jobs:
           python3 -B packaging/scripts/release.py manifest "$TAG" release-files > latest.json
       - name: Create or reuse the unpublished draft
         run: |
+          git fetch --depth=1 --no-tags origin "refs/tags/$TAG"
+          if [[ "$(git rev-parse 'FETCH_HEAD^{commit}')" != "$(git rev-parse HEAD)" ]]; then
+            echo "::error::Release tag $TAG moved during the build. Rerun the workflow for the current tag."
+            exit 1
+          fi
           gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases" > releases.json
           id=$(python3 -B packaging/scripts/release.py draft "$TAG" releases.json)
           if [[ -z "$id" ]]; then

@@ -130,4 +130,65 @@ Dependency audit fixes should include:
 
 ## Release notes
 
-User-visible changes should update `CHANGELOG.md` when they are part of a release. Keep entries short and concrete.
+For a change players will notice, add a file such as `.changes/instance-rename.md`.
+If the same change already has an entry, edit it. Use lowercase words separated
+by hyphens for the filename.
+
+```md
+---
+category: fixed
+---
+
+Fixed a crash when renaming an instance.
+```
+
+Choose `added`, `changed`, `deprecated`, `removed`, `fixed`, or `security`.
+Write one short paragraph. Run `python3 -B packaging/scripts/changelog.py check`
+from the repository root.
+
+### Who gets credit?
+
+The script links the PRs that add or edit the entry on the default branch.
+It credits the human authors and co-authors of the commits that changed the
+entry, including maintainers. At merge time, check the `Co-authored-by` trailers
+for people who worked on the change. Routine reviews and merges need no trailer.
+
+Start with `prs` and `credits` omitted. Add a field only if you can identify a
+PR or a person the automatic note would get wrong. For entries copied from
+`Unreleased`, the script traces the original bullet in Git. The German entry uses both
+because TarekLP supplied the translation in #214 and #222 recorded it in the
+changelog and refreshed its status.
+
+```md
+---
+category: added
+prs: [214, 222]
+credits: [TarekLP]
+---
+
+Added a German launcher translation.
+```
+
+This prints `(#214, #222, @TarekLP)`.
+
+- `prs` lists the original merged PRs when a note is added after the work landed.
+  It replaces the PR that created the file. Later PRs that edit the file are
+  still linked.
+- `credits` names everyone to credit on this entry. Use GitHub logins without
+  the `@`. When someone improves the translation, add their login to the list.
+  A correction to the changelog wording leaves the list alone. `credits: []`
+  deliberately shows no names.
+
+The release footer lists human commit authors and co-authors since the previous
+tag, including work without a changelog entry.
+
+**Two accounts, one contributor.** Add confirmed secondary GitHub logins under
+the person's main login in [the account alias file](.github/contributor-aliases.toml).
+For example, `ShevRuslan1 = ["Ruslan4234"]` credits contributions from either
+account to `@ShevRuslan1`. To add another account for the same person, append it
+to that list. For another person, add a new line with their main login on the left.
+
+Run `python3 -B packaging/scripts/changelog.py check --base origin/main` to
+review override changes before opening a PR. It uses `gh` for lookups when
+the original work has already merged. If GitHub cannot yet tell who will be
+on the final squash commit, the check flags the entry for review.
