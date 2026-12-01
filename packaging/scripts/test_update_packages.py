@@ -224,6 +224,28 @@ class NixHashTests(unittest.TestCase):
             arguments = {call[index + 1]: call[index + 2] for index, value in enumerate(call) if value == "--argstr"}
             self.assertEqual(arguments, {"source": STORE_PATH, "version": "12.34.56", "hash": expected_hash})
 
+    def test_current_hash_command_uses_local_flake_and_prints_verified_hash(self):
+        responses = self.responses()
+        responses[0] = self.result(json.dumps({"path": STORE_PATH}))
+        output = io.StringIO()
+        with (
+            patch("sys.argv", ["update-packages.py", "--current-pnpm-hash"]),
+            patch.object(Path, "open", return_value=io.BytesIO(b'[package]\nversion = "12.34.56"\n')) as open_file,
+            patch.object(update.subprocess, "run", side_effect=responses) as run,
+            patch.object(update, "release_assets", side_effect=AssertionError("unexpected release query")),
+            contextlib.redirect_stdout(output),
+        ):
+            update.main()
+        open_file.assert_called_once_with("rb")
+        calls = [call.args[0] for call in run.call_args_list]
+        self.assertEqual(calls[0], update.NIX + [
+            "flake", "metadata", "--json", "--no-update-lock-file", str(update.ROOT),
+        ])
+        self.assertIn(STORE_PATH, calls[1])
+        self.assertIn("12.34.56", calls[1])
+        self.assertIn(DEPENDENCY_HASH, calls[-1])
+        self.assertEqual(output.getvalue(), DEPENDENCY_HASH + "\n")
+
     def test_unrelated_or_ambiguous_mismatch_never_rebuilds(self):
         for message in (
             self.mismatch(derivation=DERIVATION.replace("b" * 32, "c" * 32)),
