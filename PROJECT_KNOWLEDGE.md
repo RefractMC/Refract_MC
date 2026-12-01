@@ -86,9 +86,9 @@ The most important architectural rule is: UI components call the stable `api.*` 
 | --- | --- | --- |
 | `apps/renderer` | Shared React renderer | The live UI source is nested under `src/renderer/src`. |
 | `apps/tauri` | Production desktop application | Vite host plus the Rust/Tauri backend. |
-| `packages/core` | Shared TypeScript models and helpers | Contains instance/content types and some older Node-oriented launcher code. Rust is authoritative for native runtime behavior. |
+| `packages/core` | Shared TypeScript models and helpers | Contains shared instance/content/Java types and browser-safe helpers. Rust owns native runtime behavior. |
 | `packages/plugin-api` | Minimal public plugin type contract | Interfaces exist, but no complete runtime plugin loader is present. |
-| `locales` | Translation JSON | English is the schema/fallback; Ukrainian and Simplified Chinese are registered. |
+| `locales` | Translation JSON | English is the schema/fallback. Every canonical BCP 47 `<tag>.json` here is discovered as a language; values follow lexmit's marker format. |
 | `logo` | Brand and README assets | Includes icons and the current screenshot. |
 | `packaging/aur` | Arch User Repository package | Binary package consumes the stable RPM release asset. |
 | `packaging/{homebrew,scoop,chocolatey,nixpkgs}` | Upstream package submissions | Manifests and a source-built nixpkgs expression; refresh with `packaging/scripts/update-packages.py`. |
@@ -139,7 +139,7 @@ StatusNotifier tray host before hiding. A successful game spawn applies
 `launchMinimizesToTray`; the last tracked game exit applies `reopenOnGameExit`.
 Queued actions verify their operation identity on the main thread so a delayed hide
 does not override an already-finished game. Tray and Settings expose an explicit Quit.
-Tray labels follow the renderer language, and window failures have a global notice.
+Tray labels follow the renderer language: the tray starts with English labels from `en.json`, then the renderer sends the resolved labels through `window_set_tray_labels` whenever they change. Window failures have a global notice.
 
 A real window/tray/settings quit first acquires exclusive maintenance and emits
 `window://quit-requested` with a request ID and `skipUpdate` flag. Active shared work
@@ -258,6 +258,10 @@ World sharing is initiated from instance details. Refract resolves and installs 
 
 Server invites can be kept as linked records. Linked records live outside Minecraft's `servers.dat`, are merged into server reads, and retain a stable link ID for a future account-backed synchronization relay. The current implementation shares links out of band and does not provide remote friend delivery or live relay updates.
 
+Minecraft server-status pings share a five-second deadline across address resolution,
+connection, and I/O. The launcher validates the response packet ID and lengths before
+parsing the player counts and caps the status frame at 128 KiB.
+
 
 ## Renderer architecture
 
@@ -267,7 +271,7 @@ Server invites can be kept as linked records. Linked records live outside Minecr
 - `hooks/use-instances.ts` defines the standard instance queries/mutations and invalidates `['instances']` after writes.
 - Zustand persists these browser-side stores:
   - `refract-theme`: selected theme, custom theme metadata, layout overrides, sidebar state, accent.
-  - `refract-language`: `en`, `uk`, or `zh-CN`.
+  - `refract-language`: `system` or a locale tag with a file in `locales`. A stored tag whose file no longer exists is kept but behaves as `system`.
   - `refract-avatars`: local offline-account avatar data URLs.
 - Some page-specific selections and filters also use localStorage.
 - Creator Mode stores non-secret per-instance publishing drafts in localStorage. Modrinth tokens never enter renderer storage.
@@ -283,10 +287,14 @@ Server invites can be kept as linked records. Linked records live outside Minecr
 
 ### Internationalization
 
-- English `locales/en.json` is the complete schema and fallback.
-- Ukrainian and Simplified Chinese are recursively merged over English, so missing keys fall back safely.
+- English `locales/en.json` is the complete schema and fallback. Every value is a string; nested objects are allowed, arrays are not.
+- `i18n/locales.ts` discovers every `locales/*.json` named by a canonical BCP 47 tag with `import.meta.glob`, so adding a language needs no code change. The Settings picker, system-language detection (`lib/locale-match.ts`) and the translation status dialog all read that list.
+- Translations are resolved per string with the `@shulha/lexmit/runtime` helpers: a missing key, an untranslated `! ` scaffold, or a translation whose placeholders differ from English shows English; a `? ` translation awaiting review shows without its marker. Malformed values also fall back to English.
+- Language names come from `localeNativeName` in `@shulha/lexmit/runtime`, which uses `Intl.DisplayNames` in that language and names a tag by its script where the locale data has a dedicated name, so zh-CN is 简体中文 rather than 中文（中国）. Locale files carry no name key.
 - `{{parameter}}` placeholders are expanded by the typed wrapper in `i18n/index.ts`.
-- To add a locale: create a BCP 47 JSON file, import/register it in `i18n/index.ts`, extend the `Lang` union in `stores/language.ts`, and add its Settings selector.
+- `pnpm check:contracts` discovers the same files, rejects arrays and non-canonical file names, and requires matching placeholders only for accepted (unmarked) translations.
+- The lexmit CLI runs through root `pnpm i18n:*` scripts and reads `lexmit.config.json`. History starts at the commit that added `lexmit.config.json`, which Git finds again after a squash, merge or rebase merge, so no baseline is pinned in the config; rewriting that history needs a new audited baseline. Translator credits live in `translation-contributors.generated.json`, and the README status table and `assets/i18n/status` images are generated by `pnpm i18n:presentation-write`.
+- The Regression Checks `Translations` job runs `pnpm i18n:verify` with full history. `.gitattributes` keeps `locales/*.json` LF because lexmit compares them with Git history byte for byte.
 - User-visible text should live in locale files. A few existing hard-coded strings remain; do not copy that pattern into new UI.
 
 ### Themes
@@ -701,8 +709,8 @@ Additional optional settings used by the UI include minimize/start behavior, reo
 Current audit exceptions:
 
 - `RUSTSEC-2024-0429` for `glib 0.18.5`, blocked by the Tauri/Wry GTK3 stack.
-- `RUSTSEC-2026-0194` and `RUSTSEC-2026-0195` for `quick-xml 0.39` through `plist`, blocked until upstream permits `quick-xml >= 0.41`; current use is trusted macOS plist metadata.
-- `RUSTSEC-2026-0367`, `RUSTSEC-2026-0368` and `RUSTSEC-2026-0369` for ZIP 8 through libsodium-sys-stable's build dependency; remove when a compatible upstream release uses patched ZIP.
+- `RUSTSEC-2026-0387` for Stronghold's crypto-bigint dependency through secp256k1 procedures. Refract uses the client store and password-based snapshots.
+- `RUSTSEC-2026-0620` for Stronghold's curve25519-dalek 4.1.3 dependency. Production builds use stable Rust, which excludes the affected nightly AVX-512 backend on this version.
 
 The exact active ignores live in `.github/workflows/security-audit.yml`; revisit and remove them when upstream releases allow it.
 
@@ -896,11 +904,10 @@ Never commit private signing material. The updater public key in `tauri.conf.jso
 ## Transitional areas and maintenance cautions
 
 > [!warning] Do not confuse historical code with the production runtime
-> Comments saying "Rust port of" refer to the Electron-to-Tauri migration. The current production native backend is Rust. Some TypeScript core files still contain Node process/filesystem logic and `packages/core/src/auth/index.ts` still throws `Not implemented`; those are not the live Tauri authentication path.
+> Comments saying "Rust port of" refer to the Electron-to-Tauri migration. The current production native backend is Rust. The unused TypeScript launch builder, Node Java detector and authentication stub have been removed. `packages/core/src/java-manager/index.ts` retains only the Java inventory type used by the renderer. Native authentication, Java discovery and launching live in Rust.
 
 - The package name `@refract/tauri-poc` is historical even though Tauri is production. Renaming affects scripts and release automation, so treat it as a deliberate migration.
 - `packages/plugin-api` currently defines only `LauncherPlugin` and `PluginContext`; do not promise plugin loading without implementing discovery, sandboxing, lifecycle, and UI integration.
-- `locales/README.md` contains a few old path examples. The current files live under `apps/renderer/src/renderer/src/...`; verify paths against the tree.
 - Old source comments can describe earlier scope. Trust registered commands and current call paths over historical comments.
 - The production updater public key is already configured. Older release documentation text about replacing a placeholder is no longer the current state.
 - The root `package.json` version (`1.0.1`) is stale relative to the desktop packages (`1.5.0`). Use Tauri/Cargo/renderer versions and the release tag when determining app version.
@@ -921,7 +928,7 @@ Never commit private signing material. The updater public key in `tauri.conf.jso
 | Change content providers | Renderer browse/content routes | Core API types, `content.rs`, `mods.rs`, `modpack.rs`, API-key behavior. |
 | Add persisted setting | `config.rs` defaults/get/set | `env.d.ts`, Settings UI, browser fallback defaults, migration behavior. |
 | Add an event | Emitting Rust module | `api.ts` listener, `env.d.ts` callback, cleanup/unsubscribe in components. |
-| Add a locale | `locales/<tag>.json` | `i18n/index.ts`, language store union, Settings selector. |
+| Add a locale | `locales/<tag>.json` | Nothing else to register; run `pnpm check:contracts`. |
 | Change release artifacts | `release-tauri.yml` | Tauri config, updater manifest, README links, install config, AUR workflow. |
 | Change external URLs | Calling UI/backend | `links.rs` allowlist, CSP, sanitization, and user intent. |
 
@@ -968,3 +975,19 @@ Refract began as an Electron-based launcher and accumulated instance management,
 ---
 
 Last reviewed: 2026-08-22. Treat this as a living note, not an immutable specification.
+
+### Mod scanner foundation (incomplete)
+
+`mod_scanner.rs` exposes `mods_scan` through `api.mods.scan`. It performs local,
+bounded archive inspection on a blocking worker under the instance operation guard.
+It rejects linked files and unsafe archive paths and bounds metadata reads. Results
+always indicate incomplete compatibility analysis. Dependency evaluation, loader
+version semantics, caching, cancellation and pre-launch integration are not yet
+implemented. No files are changed and no network requests are made. This is not a
+release-ready compatibility scanner.
+
+The instance mod dialog now includes a localized scanner panel with manual scans,
+TanStack Query state, severity filters and expandable evidence. Fabric/Quilt JSON
+IDs are inspected for repeated declarations across enabled archives; these are
+warnings pending loader-aware evaluation. Reports remain incomplete, including
+empty directories. The UI offers no automatic file mutations.
