@@ -28,20 +28,29 @@ CI retains the targeted `RUSTSEC-2024-0429` exception. The resolved `gtk 0.18.2`
 manifest still requires `glib 0.18`; remove this exception when a compatible
 Tauri/Wry backend update resolves the affected dependency.
 
-### `quick-xml` / `RUSTSEC-2026-0194` and `RUSTSEC-2026-0195`
+### Stronghold cryptography dependencies
 
-The resolved `plist 1.9.0` manifest requires `quick-xml 0.39.2`, resolving to
-`0.39.4` through `tauri-utils`. The advisories require the `0.41` fix line.
-These two existing CI exceptions cover that specific transitive dependency;
-they are not permission to process untrusted XML with it. Refract uses this
-chain for platform plist metadata. Review the fixed plist/Tauri dependency path
-before removing the exceptions. See the [first advisory](https://rustsec.org/advisories/RUSTSEC-2026-0194)
-and [second advisory](https://rustsec.org/advisories/RUSTSEC-2026-0195).
+- `crypto-bigint 0.5.5` is included by `iota-crypto 0.23.2` through
+  `k256 0.13` and `elliptic-curve 0.13`. The timing advisory requires
+  `crypto-bigint >=0.7.6`. Refract uses the Stronghold client store and its
+  password-based age snapshot API. It does not call the secp256k1 procedures
+  that use k256. Reassess before introducing signing or key derivation.
+  [RUSTSEC-2026-0387](https://rustsec.org/advisories/RUSTSEC-2026-0387)
+- `curve25519-dalek 4.1.3` is required by the same Stronghold stack. Its
+  affected AVX-512 backend requires a nightly compiler on this version.
+  Refract builds releases with stable Rust, the upstream workaround. Reassess
+  before changing toolchains, backend flags or the resolved crate version.
+  The fixed upstream line begins at 5.1.0.
+  [RUSTSEC-2026-0620](https://rustsec.org/advisories/RUSTSEC-2026-0620)
+
+Remove each advisory exception once the Stronghold dependency chain can use
+the corresponding patched version. Cargo's ID-based ignores also apply to new
+dependency paths, so review new consumers when updating the lockfile.
 
 ## Review record and ownership
 
-Last reviewed: 2026-09-30. Owner: Refract maintainers. Next exception review:
-2026-10-30, or the next Tauri/plist release evaluation, whichever comes first.
+Last reviewed: 2026-11-30. Owner: Refract maintainers. Next exception review:
+2026-12-30, or the next applicable upstream release, whichever comes first.
 The Security Audit workflow runs on pull requests, main pushes, manual dispatch
 and every Monday. Maintainers review failures and informational warnings before
 a release. Record the upstream constraint and a new review date for any retained
@@ -159,3 +168,10 @@ Audit ignores apply by advisory ID, so review them if another ZIP dependency is 
 Owner: Refract maintainers. Review by 2026-10-30 or the next upstream release,
 whichever comes first. Remove these three exceptions when a compatible
 libsodium-sys-stable release permits ZIP >=9, update the lockfile, and rerun the audit.
+
+## Rust dependency review - 2026-11-30
+
+The lockfile now uses libsodium-sys-stable 1.24.6 and a single ZIP 9.9.0 for
+runtime and build dependencies. This removes ZIP 8 and its three CI exceptions.
+Updating plist to 1.10.5 resolves quick-xml to 0.42.0 and retires both XML
+exceptions. The two Stronghold findings still present are documented above.
