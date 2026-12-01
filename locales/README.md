@@ -82,6 +82,22 @@ Run these from the repository root after `pnpm install`:
 | `pnpm i18n:check [tag]` | Validate English or one language |
 | `pnpm i18n:help` | Show the translator workflow |
 
+## After merging translation changes
+
+Maintainers refresh the translator credits and the README status table after
+translation changes reach the default branch. With `GITHUB_REPOSITORY` and
+`GITHUB_TOKEN` set for the repository, run these commands from the repository root.
+
+```sh
+pnpm exec lexmit contributors
+pnpm i18n:presentation-write
+pnpm i18n:presentation-check
+```
+
+Include the changes to `translation-contributors.generated.json`, the root
+`README.md`, and `assets/i18n/status/` in the follow-up. The Translations CI
+job checks locale data with `pnpm i18n:verify`.
+
 ## Translation markers
 
 Refract reads locale files with [lexmit](https://github.com/ShulhaOleh/lexmit), which can mark a translated string with a prefix:
