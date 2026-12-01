@@ -52,6 +52,9 @@ def version_metadata(tag, root=ROOT):
         packages = data["package"] if name.endswith("lock") else [data["package"]]
         if [p["version"] for p in packages if p["name"] == "refract-tauri"] != [version]:
             raise ValueError(f"{name} does not match {tag}")
+    changes = root / ".changes"
+    if changes.is_dir() and any(changes.iterdir()):
+        raise ValueError(f"Uncollected changelog entries for {tag}. Run changelog.py prepare {tag} --write before tagging.")
     return release_notes(tag, (root / "CHANGELOG.md").read_text(encoding="utf-8"))
 
 

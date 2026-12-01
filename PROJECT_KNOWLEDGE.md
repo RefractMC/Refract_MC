@@ -98,7 +98,7 @@ The most important architectural rule is: UI components call the stable `api.*` 
 | `README.md` | Product overview and public setup | Start here for users. |
 | `CONTRIBUTING.md` | Contributor rules and checks | Keep changes focused and report verification. |
 | `apps/tauri/RELEASING.md` | Release operations | Signing, publishing, and AUR automation. |
-| `CHANGELOG.md` | User-visible release history | Add short, concrete release entries. |
+| `.changes/`, `CHANGELOG.md` | User-visible release notes | PRs add individual entries. Release preparation collects them into a versioned section. `.github/contributor-aliases.toml` groups secondary GitHub logins under a main account for changelog credits. |
 | `SECURITY.md` | Vulnerability reporting and audit exceptions | Security reports should be private. |
 
 ### Important source entry points
@@ -841,7 +841,7 @@ already compiles everything `cargo check` would, so CI does not run a separate c
 | Workflow | Trigger | Result |
 | --- | --- | --- |
 | `development-builds.yml` | Push to `main` or manual | Unsigned Windows, macOS ARM/Intel, and Linux artifacts retained for 14 days. |
-| `regression.yml` | PR, push to `main`, manual | Four-platform renderer/native regression and Linux package metadata checks. |
+| `regression.yml` | PR, push to `main`, manual | Changelog checks, four-platform renderer/native regression, and Linux package metadata checks. |
 | `translation-status.yml` | Translation inputs changed on `main`, weekly, manual | Runs the pinned Lexmit writer and publishes changes as `github-actions[bot]`. |
 | `packaging.yml` | PRs that change Nix, dependency, configuration, or helper files; every push to `main`; manual | Real Nix helper evaluation, flake checks, Linux ARM evaluation, and a full Linux x64 Nix build whose sandboxed Rust tests use the dev profile. |
 | `security-audit.yml` | PR, push to `main`, weekly, manual | Lockfile-only pnpm audit and cargo audit with documented ignores. Compilation and typechecking live in `regression.yml`. |
@@ -862,7 +862,7 @@ the printed hash into `nix/package.nix`.
 
 ### Release sequence
 
-1. Update user-visible entries in `CHANGELOG.md`.
+1. Run `python3 -B packaging/scripts/changelog.py prepare vX.Y.Z` to preview the release notes. Add `--write` to update `CHANGELOG.md` and remove the collected fragments.
 2. Synchronize the desktop version across renderer, Tauri package, Rust crate/Tauri config, and packaging metadata. Do not use the old root package version as the release source.
 3. Commit and tag `vX.Y.Z`, or manually dispatch the Tauri release workflow with the intended tag.
 4. Wait for Windows x64, macOS ARM64, macOS Intel, and Linux x64 builds.
@@ -873,7 +873,7 @@ The package-manifest workflow uses `GITHUB_TOKEN`. See
 [packaging instructions](docs/PACKAGING.md) for the required Actions permissions
 and workflow approval.
 
-Platform build jobs have read-only repository access and no Rust build cache, because a tag run cannot restore caches saved under another tag. Platform builds stage eight canonical packages and six updater signatures in temporary Actions artifacts. One finalizer uses `packaging/scripts/release.py` to require complete inputs, generate one updater manifest and extract the exact tagged changelog section. It creates or reuses a matching unpublished draft and uploads only eight packages plus `latest.json`, then requires exactly nine release assets. No versioned files are uploaded to Releases. Per-tag concurrency queues overlapping runs. The same notes parser builds Unicode-safe Discord announcements from the release tag.
+The changelog check rejects pending fragments when a PR adds a release section. The Tauri release workflow validates the tagged changelog and version metadata before builds start. The build jobs and finalizer check out that same commit. Platform build jobs have read-only repository access and no Rust build cache, because a tag run cannot restore caches saved under another tag. Platform builds stage eight canonical packages and six updater signatures in temporary Actions artifacts. One finalizer uses `packaging/scripts/release.py` to require complete inputs, generate one updater manifest and extract the exact tagged changelog section. It creates or reuses a matching unpublished draft and uploads only eight packages plus `latest.json`, then requires exactly nine release assets. No versioned files are uploaded to Releases. Per-tag concurrency queues overlapping runs. The same notes parser builds Unicode-safe Discord announcements from the release tag.
 
 ### Release secrets
 
@@ -952,7 +952,7 @@ Before handing off:
 2. Exercise the failure path, not only the happy path.
 3. Confirm event listeners clean up and Query caches invalidate after mutations.
 4. Confirm new user-facing strings exist in English and safely fall back for other locales.
-5. Update `CHANGELOG.md` for release-worthy user-visible changes.
+5. Add or update a [changelog entry](CONTRIBUTING.md#release-notes) for user-visible changes.
 6. Update this knowledge base if architecture, commands, data, workflows, or important caveats changed.
 7. Report exactly what changed and which checks ran.
 

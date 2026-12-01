@@ -152,6 +152,31 @@ Choose checks proportional to the change and report exactly what ran.
 
 There is no dedicated JavaScript test suite in package scripts. Rust unit tests are embedded in several backend modules. CI does not replace targeted local testing.
 
+## Changelog entries in PRs
+
+- When implementing or reviewing a player-visible change, check `.changes/`
+  for an entry about the same change. Update that entry or add one with just
+  `category` and a short note. See [Release notes](CONTRIBUTING.md#release-notes).
+- Start with both `prs` and `credits` absent. Empty lists are overrides.
+  Before adding either field, identify which PR or person the default would
+  get wrong. For a migrated note, trace the original bullet to the PR or commit
+  that shipped the change. Try omitting both fields together. One can add back
+  the credit the other removed. `prs` replaces the creation PR. Follow-ups that
+  edit the fragment still get linked.
+- When reviewing a follow-up, compare the product or translation diff with
+  the note. Treat `credits` as the complete list. Keep the people already
+  credited and add anyone who helped produce the change. A wording-only
+  edit keeps the existing names. If automatic attribution would credit a
+  note editor for the product change, set `credits` to the verified contributors.
+  Apply the same rule to maintainers. Flag uncertain attribution in the review.
+- Use the confirmed main GitHub login for people with multiple accounts. Add
+  other logins to `.github/contributor-aliases.toml` once for the whole project.
+  Verify ownership before adding an alias. Never use a fragment override just
+  to substitute one account for another.
+- Run `python3 -B packaging/scripts/changelog.py check` after editing fragments.
+  When a PR changes attribution, run the check with `--base origin/main` and
+  explain in the PR what the override corrects.
+
 ## Git and worktree care
 
 - Inspect `git status` before editing.
@@ -168,7 +193,6 @@ There is no dedicated JavaScript test suite in package scripts. Rust unit tests 
 - The root `package.json` version is older and is not the authoritative desktop release version.
 - The package name `@refract/tauri-poc` is historical but still wired into scripts and workflows. Do not rename it casually.
 - The updater public key in `tauri.conf.json` and `install.config.json` is public and intentional; private signing material must remain outside the repository.
-- User-visible release work should update `CHANGELOG.md` with short, concrete entries.
 - Read `apps/tauri/RELEASING.md` before changing signing, stable asset names, `latest.json`, or AUR automation.
 
 ## Handoff
