@@ -84,19 +84,18 @@ Run these from the repository root after `pnpm install`:
 
 ## After merging translation changes
 
-Maintainers refresh the translator credits and the README status table after
-translation changes reach the default branch. With `GITHUB_REPOSITORY` and
-`GITHUB_TOKEN` set for the repository, run these commands from the repository root.
+When locale changes reach `main`, the [Refract Translation Bot](../.github/workflows/translation-status.yml)
+updates translation markers, translator credits, the README status table, and its badges.
+It also runs weekly. Maintainers can rerun it from the Actions tab on `main`.
+
+To refresh the credits and status table manually, set `GITHUB_REPOSITORY` and
+`GITHUB_TOKEN` for the repository and run these commands from the repository root.
 
 ```sh
 pnpm exec lexmit contributors
 pnpm i18n:presentation-write
 pnpm i18n:presentation-check
 ```
-
-Include the changes to `translation-contributors.generated.json`, the root
-`README.md`, and `assets/i18n/status/` in the follow-up. The Translations CI
-job checks locale data with `pnpm i18n:verify`.
 
 ## Translation markers
 
