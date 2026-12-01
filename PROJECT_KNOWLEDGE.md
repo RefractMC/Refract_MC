@@ -852,10 +852,11 @@ already compiles everything `cargo check` would, so CI does not run a separate c
 
 Rust build caches are saved only from `main` (`save-if`). Pull request runs restore the `main` cache but do not save their own, because GitHub scopes those caches to `refs/pull/N/merge`, where nothing else can reuse them, and they count against the repository's 10 GB cache quota. Workflow scripts read dispatch inputs through `env:` instead of interpolating `${{ inputs.* }}` into `run:` source.
 
-Dependabot checks npm, Cargo, and GitHub Actions weekly. React and its type packages
-share one update group. Minor and patch development-tool updates are grouped separately,
-and minor and patch Tauri framework updates group `tauri` with `tauri-build`.
-Major native dependency updates remain separate for compatibility review.
+Dependabot batches routine npm and Cargo minor and patch updates monthly, with one
+pull request per ecosystem. Major upgrades get their own pull requests. Security
+updates follow the repository's security update settings, and GitHub Actions
+version updates run weekly. When an npm batch changes the pnpm lockfile, refresh
+the dependency hash in `nix/package.nix` for that batch.
 
 ### Release sequence
 
