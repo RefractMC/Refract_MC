@@ -4,39 +4,34 @@ updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore(deps)
     groups:
-      react:
+      npm-minor-patch:
+        applies-to: version-updates
         patterns:
-          - react
-          - react-dom
-          - '@types/react'
-          - '@types/react-dom'
-      development-tools:
-        dependency-type: development
+          - '*'
         update-types:
           - minor
           - patch
-        patterns:
-          - '*'
-        exclude-patterns:
-          - '@types/react'
-          - '@types/react-dom'
 
   - package-ecosystem: cargo
     directory: /apps/tauri/src-tauri
     schedule:
-      interval: weekly
+      interval: monthly
     open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore(deps)
     groups:
-      tauri-framework:
+      cargo-minor-patch:
+        applies-to: version-updates
+        patterns:
+          - '*'
         update-types:
           - minor
           - patch
-        patterns:
-          - tauri
-          - tauri-build
 
   - package-ecosystem: github-actions
     directory: /
