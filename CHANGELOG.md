@@ -1,9 +1,14 @@
 # Changelog
 
 ## Unreleased
+### Changed
+
+* The language setting is now a list of every available translation, with a Translation status window showing how complete each one is. Adding a language only requires a new file in `locales`.
 
 ### Fixes
 
+* Remove unused legacy TypeScript authentication, Java detection and launch implementations left after the Tauri migration.
+* Add a local mod archive inspection panel with severity filters and metadata details. Compatibility analysis remains incomplete; dependency and version checks are not yet available.
 * Clear incompatible loader selections when changing an instance's Minecraft version or loader, and ignore outdated loader-version lists.
 * Apply custom theme corner settings consistently across cards, dialogs, buttons, inputs, and loading placeholders.
 

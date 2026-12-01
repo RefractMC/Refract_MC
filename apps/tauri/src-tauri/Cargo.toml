@@ -27,9 +27,8 @@ dirs = "7"
 # rustls avoids a native OpenSSL dependency on Windows; stream = chunked download.
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream", "json", "multipart"] }
 futures-util = "0.3"
-# Already in the tree via tauri/reqwest; direct dep for sleep in retry/backoff
-# and the Downloads-folder poll of the blocked-mod resolver.
-tokio = { version = "1", features = ["time", "sync", "process", "io-util"] }
+# Async I/O, deadlines, process handling, and retry/backoff.
+tokio = { version = "1", features = ["time", "sync", "process", "io-util", "net"] }
 uuid = { version = "1", features = ["v4"] }
 chrono = "0.4"
 # Production token storage: an iota_stronghold vault unlocked by a random master
@@ -55,6 +54,12 @@ windows-sys = { version = "0.61", features = ["Wdk_System_SystemServices", "Win3
 
 [target.'cfg(target_os = "linux")'.dependencies]
 zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
+
+# Stronghold needs windows 0.36 bindings. Its x64 MSVC import library
+# resolves WaitOnAddress to vertdll, crashing desktop threads on Rust 1.100.
+# Remove once Stronghold upgrades windows. See rust-lang/rust#165915.
+[patch.crates-io]
+windows_x86_64_msvc = { path = "compat/windows_x86_64_msvc" }
 
 [profile.release]
 lto = true
