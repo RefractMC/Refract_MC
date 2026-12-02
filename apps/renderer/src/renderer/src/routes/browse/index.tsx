@@ -1093,7 +1093,7 @@ function Browse() {
         .then(results => {
           if (cancelled) return
           setDownloadedIds(new Set([...savedIds, ...results.map(r => r.projectId)]))
-          setUpdateIds(new Set(results.filter(r => r.hasUpdate).map(r => r.projectId)))
+          setUpdateIds(new Set(results.filter(r => r.hasUpdate && !r.updateLocked).map(r => r.projectId)))
         })
         .catch(() => {
           if (cancelled) return
@@ -1111,7 +1111,7 @@ function Browse() {
     try {
       const results = await api.modrinth.checkModUpdates(instanceId)
       setDownloadedIds(new Set([...savedIds, ...results.map(r => r.projectId)]))
-      setUpdateIds(new Set(results.filter(r => r.hasUpdate).map(r => r.projectId)))
+      setUpdateIds(new Set(results.filter(r => r.hasUpdate && !r.updateLocked).map(r => r.projectId)))
     } catch {
       setDownloadedIds(savedIds)
       setUpdateIds(new Set())

@@ -22,7 +22,7 @@ type WorldEntry = { name: string; lastModified: number; sizeKb: number }
 type ScreenshotEntry = { filename: string; sizeKb: number; timestamp: number; dataUrl: string | null }
 type ModUpdateEntry = {
   filename: string; projectId: string; latestVersionId: string
-  latestVersionName: string; latestFilename: string; downloadUrl: string; hasUpdate: boolean
+  latestVersionName: string; latestFilename: string; downloadUrl: string; hasUpdate: boolean; updateLocked: boolean
   latestSha512: string; latestSha1?: string; contentType: string
 }
 
@@ -257,7 +257,8 @@ export function InstanceModsDialog({ instance, open, onOpenChange, onUpdateAppli
   const visible = modSearch
     ? baseVisible.filter(e => e.displayName.toLowerCase().includes(modSearch.toLowerCase()))
     : baseVisible
-  const updatesAvailable = modUpdates.filter(u => u.hasUpdate)
+  const updatesAvailable = modUpdates.filter(u => u.hasUpdate && !u.updateLocked)
+  const lockedUpdates = modUpdates.filter(u => u.hasUpdate && u.updateLocked)
 
   const counts: Partial<Record<TabFilter, number>> = {
     all:          items.length,
@@ -934,8 +935,22 @@ export function InstanceModsDialog({ instance, open, onOpenChange, onUpdateAppli
               <EmptyMsg msg={EMPTY_MSG.updates} sub={td.emptyUpdatesSub} />
             ) : (
               <>
+                {lockedUpdates.length > 0 && <p role="status">{td.skippedLocked} {lockedUpdates.map(u => u.filename).join(', ')}</p>}
                 {modUpdates.map(u => (
-                  <UpdateRow key={u.filename} entry={u} />
+                  <UpdateRow key={u.contentType + u.filename} entry={u} disabled={updatingAll}
+                    onToggleLock={async () => {
+                      setUpdatingAll(true)
+                      try {
+                        await api.modrinth.setUpdateLock(instance.id, u.projectId, !u.updateLocked)
+                        setModUpdates(rows => rows.map(row => row.projectId === u.projectId
+                          ? { ...row, updateLocked: !u.updateLocked } : row))
+                        onUpdateApplied?.(instance.id)
+                      } catch (e) {
+                        setError(String(e))
+                      } finally {
+                        setUpdatingAll(false)
+                      }
+                    }} />
                 ))}
               </>
             )
@@ -1334,7 +1349,7 @@ function ScreenshotThumb({ shot, onClick }: { shot: ScreenshotEntry; onClick: ()
   )
 }
 
-function UpdateRow({ entry }: { entry: ModUpdateEntry }) {
+function UpdateRow({ entry, disabled, onToggleLock }: { entry: ModUpdateEntry; disabled: boolean; onToggleLock: () => void }) {
   const t = useT()
   const updateTypeLabel: Record<string, string> = {
     mod: t.instanceDetail.typeMod,
@@ -1371,7 +1386,10 @@ function UpdateRow({ entry }: { entry: ModUpdateEntry }) {
           )}
         </div>
       </div>
-      {entry.hasUpdate && (
+      <Button size="sm" variant="secondary" disabled={disabled} onClick={onToggleLock}>
+        {entry.updateLocked ? t.instanceDetail.unlockUpdates : t.instanceDetail.lockUpdates}
+      </Button>
+      {entry.hasUpdate && !entry.updateLocked && (
         <div style={{
           fontSize: 9, fontWeight: 700, letterSpacing: '.10em',
           padding: '2px 7px', borderRadius: 'var(--radius-sm)',

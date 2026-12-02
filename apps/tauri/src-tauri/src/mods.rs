@@ -829,6 +829,8 @@ fn publish_content_install(
 
 #[derive(Serialize, Clone)]
 pub struct ModUpdateEntry {
+    #[serde(rename = "updateLocked")]
+    update_locked: bool,
     filename: String,
     #[serde(rename = "projectId")]
     project_id: String,
@@ -922,6 +924,35 @@ fn sha512_file_cached(path: &Path, meta: &fs::Metadata) -> Result<String, String
     Ok(hash)
 }
 
+fn update_locks(instance: &Value) -> Vec<String> {
+    instance["modUpdateLocks"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(str::to_owned)
+        .collect()
+}
+
+#[tauri::command]
+pub fn set_mod_update_lock(
+    instance_id: String,
+    project_id: String,
+    locked: bool,
+) -> Result<(), String> {
+    crate::operations::run_sync(&instance_id, crate::operations::Kind::Mutation, || {
+        instances::mutate_instance(&instance_id, |instance| {
+            let mut ids = update_locks(instance);
+            ids.retain(|id| id != &project_id);
+            if locked {
+                ids.push(project_id);
+            }
+            instance["modUpdateLocks"] = json!(ids);
+            Ok(())
+        })
+    })
+}
+
 #[tauri::command]
 pub async fn check_mod_updates(
     instance_id: String,
@@ -971,10 +1002,12 @@ pub async fn check_mod_updates(
     if entries.is_empty() {
         return Ok(Vec::new());
     }
+    let locks = update_locks(&instance);
     sig_parts.sort();
     let signature = {
         let mut h = DefaultHasher::new();
         sig_parts.hash(&mut h);
+        locks.hash(&mut h);
         h.finish()
     };
 
@@ -1116,6 +1149,9 @@ pub async fn check_mod_updates(
         };
         net::validate_url(download_url, net::MODRINTH_HOSTS)?;
         out.push(ModUpdateEntry {
+            update_locked: locks
+                .iter()
+                .any(|id| current_version["project_id"].as_str() == Some(id.as_str())),
             filename,
             project_id: current_version
                 .get("project_id")
@@ -1376,11 +1412,22 @@ async fn apply_mod_updates_owned(
 ) -> Result<Vec<ApplyModUpdateResult>, String> {
     use futures_util::StreamExt;
     let game_root = game_dir(&instance_id)?;
+    let instance =
+        instances::get_instance_by_id(instance_id.clone())?.ok_or("Instance not found")?;
+    let locks = update_locks(&instance);
     let staged_results: Vec<(usize, String, Result<StagedContentUpdate, String>)> =
         futures_util::stream::iter(updates.into_iter().enumerate().map(|(index, update)| {
             let game_root = game_root.clone();
             let filename = update.filename.clone();
+            let locked = locks.contains(&update.project_id);
             async move {
+                if locked {
+                    return (
+                        index,
+                        filename,
+                        Err("Updates are locked for this project.".to_owned()),
+                    );
+                }
                 let result = stage_content_update(&game_root, index, update).await;
                 (index, filename, result)
             }

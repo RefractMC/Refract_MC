@@ -43,6 +43,7 @@ export interface Instance {
   lastPlayed?: string
   totalTimePlayed: number
   createdAt: string
+  modUpdateLocks?: string[]
   mods?: InstalledMod[]
   isInstalled?: boolean
   pinned?: boolean
