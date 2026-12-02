@@ -704,6 +704,12 @@ type ResolvedDep = {
   projectId?: string; versionId?: string; modId?: number; fileId?: number
 }
 
+function requiredModrinthProjects(deps: import('@refract/core').ModrinthVersion['dependencies']) {
+  const required = deps?.filter(dep => dep.dependency_type === 'required')
+  if (!required || required.some(dep => !dep.project_id)) return undefined
+  return required.map(dep => dep.project_id!)
+}
+
 async function modrinthNames(ids: string[]): Promise<Record<string, string>> {
   if (!ids.length) return {}
   try {
@@ -1088,6 +1094,9 @@ function createTauriApi(): RefractAPI {
           projectId: `cf:${modId}`, versionId: String(fileId), name: displayName,
           fileName: file.fileName as string, fileSize: file.fileLength as number,
           loader: instance.modLoader ?? 'unknown', gameVersion, installedAt: new Date().toISOString(),
+          requiredProjectIds: Array.isArray(file.dependencies)
+            ? file.dependencies.filter(d => d.relationType === 3).map(d => `cf:${d.modId}`)
+            : undefined,
           sha1, downloadUrl: url,
         }
         // Author disabled API distribution — hand the caller a structured error
@@ -1190,6 +1199,7 @@ function createTauriApi(): RefractAPI {
         const file = getPrimaryFile(target)
         if (!file) throw new Error(`No download file found for ${projectName} ${target.version_number}`)
         const mod = {
+          requiredProjectIds: requiredModrinthProjects(target.dependencies),
           projectId, versionId: target.id, name: projectName, fileName: file.filename, fileSize: file.size,
           loader: target.loaders[0] ?? 'unknown', gameVersion: target.game_versions[0] ?? instance.minecraftVersion,
           installedAt: new Date().toISOString(),
@@ -1226,6 +1236,7 @@ function createTauriApi(): RefractAPI {
           }
         }
         const mod = {
+          requiredProjectIds: requiredModrinthProjects(target.dependencies),
           projectId, versionId: target.id, name: projectName, fileName: file.filename, fileSize: file.size,
           loader: target.loaders[0] ?? 'unknown', gameVersion: target.game_versions[0] ?? instance.minecraftVersion,
           installedAt: new Date().toISOString(), contentType,
