@@ -870,7 +870,7 @@ function Library() {
         if (!inst.isInstalled) continue
         api.modrinth.checkModUpdates(inst.id)
           .then(updates => {
-            const count = updates.filter(u => u.hasUpdate).length
+            const count = updates.filter(u => u.hasUpdate && !u.updateLocked).length
             setUpdateCounts(prev => {
               if ((prev.get(inst.id) ?? 0) === count) return prev
               const next = new Map(prev); next.set(inst.id, count); return next
@@ -1934,7 +1934,7 @@ function Library() {
         onOpenChange={(v) => { if (!v) setModsTarget(null) }}
         onUpdateApplied={(instanceId) => {
           api.modrinth.checkModUpdates(instanceId)
-            .then(updates => setUpdateCounts(prev => { const next = new Map(prev); next.set(instanceId, updates.filter(u => u.hasUpdate).length); return next }))
+            .then(updates => setUpdateCounts(prev => { const next = new Map(prev); next.set(instanceId, updates.filter(u => u.hasUpdate && !u.updateLocked).length); return next }))
             .catch(() => {})
         }}
         onInstanceUpdated={() => queryClient.invalidateQueries({ queryKey: ['instances'] })}
