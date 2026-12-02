@@ -108,8 +108,14 @@ will flag any fragments left in the merge result.
 
 Bump the version in `apps/tauri/src-tauri/tauri.conf.json` and the package
 versions, then push a `v*.*.*` tag or run the `Release (Tauri)` workflow
-manually. The workflow checks the release notes and version metadata in the
-tag before building the installers.
+manually. The workflow checks the release notes and version metadata, then
+audits the pnpm and Cargo lockfiles at the resolved tag commit. Installer
+builds start after both audits pass.
+
+Unsigned and signed Linux bundles use Ubuntu 22.04. GitHub retires that
+runner in April 2027. Update both workflows together and check the minimum
+Linux runtime compatibility before switching images.
+[GitHub runner retirement schedule](https://github.com/actions/runner-images/issues/14254)
 
 - Windows x64
 - macOS Apple Silicon

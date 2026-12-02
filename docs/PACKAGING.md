@@ -106,18 +106,28 @@ The opt-in Nix test evaluates the generator's real dependency helper against a
 small source fixture without fetching a release or building its dependencies.
 It is skipped during ordinary offline test discovery.
 
-The Linux leg of `Regression Checks` runs the offline package-script tests and
-static metadata validation on every pull request and main push.
-`Packaging Checks` runs real Nix helper evaluation, flake checks, ARM evaluation, and the
-full x86_64-linux build on pull requests that change Nix, dependency, configuration,
-or helper files, and on every main push so source-only changes that break the Nix
-sandbox surface after one merge. Other pull requests use the cheap checks.
-The full build includes frozen offline pnpm installation and runs the Rust tests in
-the Nix sandbox with the dev profile (`checkType = "debug"`); the installed binary is
-still a release build. ARM evaluation does
-not verify an ARM build or launcher runtime behavior. CI detects stale current
-flake hashes without updating them. The generator verifies published-tag hashes
-when refreshing release metadata.
+Regression Checks runs the package-script tests and metadata validation when
+their inputs change. It calls Packaging Checks before and after merge for
+changes that affect the Nix package, including renderer, locale, and Rust
+source changes. Packaging Checks evaluates the metadata helper, runs flake
+checks, evaluates ARM, and builds the x86_64 package.
+
+Changes to the AUR recipe or MSIX files run their syntax checks. AUR
+publishing and MSIX builds use their own release workflows.
+
+The package installs dependencies with frozen offline pnpm and runs the Rust
+tests in the Nix sandbox with the dev profile. The installed binary uses the
+release profile. ARM coverage here is evaluation. CI checks the flake's
+dependency hashes, and the metadata generator checks the hashes for the
+published tag it is packaging.
+
+The GitHub cache holds compiled Cargo dependencies for the release and test
+profiles. The key includes the Cargo manifests, lockfiles, local crate
+patches, and Nix inputs. Only runs on `main` seed it, so a PR with a new key
+compiles those dependencies from source. Every cache hit still builds the
+package and runs the sandboxed tests. The weekly regression run checks the
+cold path. To do the same on demand, dispatch Packaging Checks with `cold`
+enabled.
 
 After changing pnpm dependencies or the Nix fetcher toolchain, run this from the
 repository root on x86_64 Linux with Nix installed:

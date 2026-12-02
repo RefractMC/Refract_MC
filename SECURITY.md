@@ -51,10 +51,16 @@ dependency paths, so review new consumers when updating the lockfile.
 
 Last reviewed: 2026-11-30. Owner: Refract maintainers. Next exception review:
 2026-12-30, or the next applicable upstream release, whichever comes first.
-The Security Audit workflow runs on pull requests, main pushes, manual dispatch
-and every Monday. Maintainers review failures and informational warnings before
-a release. Record the upstream constraint and a new review date for any retained
-exception; do not add blanket ignores to make the job pass.
+Dependency Review checks vulnerable versions added or updated in a PR. Its
+scope includes development dependencies and dependencies whose scope GitHub
+couldn't determine. Dependabot alerts track advisories against `main`. Enable
+Dependabot security updates in GitHub settings to let it open fix PRs.
+
+Security Audit runs the pnpm and Cargo scans independently on pushes to
+`main`, on manual dispatch, and every Monday. The release workflow scans the
+resolved tag commit before signing starts. Maintainers review failures and
+informational warnings before publishing. Record the upstream constraint and
+a new review date for any retained exception.
 
 Targeted fixes in the current lockfile:
 
