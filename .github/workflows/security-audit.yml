@@ -4,19 +4,27 @@ on:
   schedule:
     - cron: '23 8 * * 1'
   workflow_dispatch:
-  pull_request:
   push:
     branches:
       - main
+  workflow_call:
+    inputs:
+      ref:
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 jobs:
-  audit:
-    runs-on: windows-latest
+  javascript:
+    name: JavaScript dependency audit
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
 
       - name: Install pnpm
         uses: pnpm/action-setup@v6
@@ -28,24 +36,29 @@ jobs:
         with:
           node-version: 24
 
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-
-      # Both audits read only the lockfiles, so nothing is installed or built.
-      # Compilation and typechecking are covered by the Regression Checks workflow.
-      - name: JavaScript dependency audit
+      - name: Audit pnpm lockfile
         run: pnpm audit
 
-      - name: Install cargo-audit
-        uses: taiki-e/install-action@v2
+  rust:
+    name: Rust dependency audit
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
         with:
-          tool: cargo-audit
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
 
-      - name: Rust dependency audit
-        working-directory: apps/tauri/src-tauri
-        # See SECURITY.md for the GTK3 constraint and the two Stronghold findings.
+      - name: Install cargo-audit
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        with:
+          tool: cargo-audit@0.23.0
+
+      - name: Audit Cargo lockfile
+        working-directory: ${{ runner.temp }}
+        # See SECURITY.md for the GTK3 and Stronghold exceptions.
         run: >-
           cargo audit
+          --file "$GITHUB_WORKSPACE/apps/tauri/src-tauri/Cargo.lock"
           --ignore RUSTSEC-2024-0429
           --ignore RUSTSEC-2026-0387
           --ignore RUSTSEC-2026-0620
