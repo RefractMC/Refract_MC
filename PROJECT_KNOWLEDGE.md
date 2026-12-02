@@ -1007,3 +1007,5 @@ warnings pending loader-aware evaluation. Reports remain incomplete, including
 empty directories. The UI offers no automatic file mutations.
 
 Individual content update locks are stored as Modrinth project IDs in the optional instance.json field `modUpdateLocks`. The native batch updater checks those locks before staging downloads. Locks apply to individual content updates, independently of managed modpack replacement.
+
+Installed mod records can include direct required provider project IDs in `requiredProjectIds`. The mod list matches records to files on disk and reports enabled dependents before a disable. Missing records and missing provider declarations leave dependency coverage incomplete.

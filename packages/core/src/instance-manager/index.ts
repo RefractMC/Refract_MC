@@ -3,6 +3,7 @@ export type ModLoader = 'fabric' | 'forge' | 'quilt' | 'neoforge'
 export interface InstalledMod {
   projectId: string
   versionId: string
+  requiredProjectIds?: string[]
   versionName?: string
   name: string
   fileName: string

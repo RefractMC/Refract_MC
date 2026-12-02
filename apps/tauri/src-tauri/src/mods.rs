@@ -829,6 +829,8 @@ fn publish_content_install(
 
 #[derive(Serialize, Clone)]
 pub struct ModUpdateEntry {
+    #[serde(rename = "requiredProjectIds")]
+    required_project_ids: Option<Vec<String>>,
     #[serde(rename = "updateLocked")]
     update_locked: bool,
     filename: String,
@@ -856,6 +858,8 @@ pub struct ModUpdateEntry {
 
 #[derive(Deserialize)]
 pub struct ApplyModUpdate {
+    #[serde(rename = "requiredProjectIds")]
+    required_project_ids: Option<Vec<String>>,
     filename: String,
     #[serde(rename = "projectId")]
     project_id: String,
@@ -1148,7 +1152,14 @@ pub async fn check_mod_updates(
             continue;
         };
         net::validate_url(download_url, net::MODRINTH_HOSTS)?;
+        let required_project_ids = latest_version["dependencies"].as_array().and_then(|deps| {
+            deps.iter()
+                .filter(|d| d["dependency_type"] == "required")
+                .map(|d| d["project_id"].as_str().map(str::to_owned))
+                .collect()
+        });
         out.push(ModUpdateEntry {
+            required_project_ids,
             update_locked: locks
                 .iter()
                 .any(|id| current_version["project_id"].as_str() == Some(id.as_str())),
@@ -1354,6 +1365,10 @@ fn update_content_record(
         .expect("new content record is an object");
     object.insert("projectId".into(), json!(update.project_id));
     object.insert("versionId".into(), json!(update.latest_version_id));
+    object.remove("requiredProjectIds");
+    if let Some(ids) = &update.required_project_ids {
+        object.insert("requiredProjectIds".into(), json!(ids));
+    }
     object.insert("versionName".into(), json!(update.latest_version_name));
     object.insert("fileName".into(), json!(update.new_filename));
     object.insert("fileSize".into(), json!(committed.staged.file_size));
@@ -2714,6 +2729,7 @@ mod tests {
 
     fn test_update() -> ApplyModUpdate {
         ApplyModUpdate {
+            required_project_ids: None,
             filename: "old.jar".into(),
             project_id: "project".into(),
             download_url: "https://cdn.modrinth.com/new.jar".into(),
