@@ -1005,3 +1005,7 @@ TanStack Query state, severity filters and expandable evidence. Fabric/Quilt JSO
 IDs are inspected for repeated declarations across enabled archives; these are
 warnings pending loader-aware evaluation. Reports remain incomplete, including
 empty directories. The UI offers no automatic file mutations.
+
+### Prism and MultiMC folder imports
+
+Prism and MultiMC folder discovery previews the selected Minecraft and loader versions, additional component versions and local patch filenames. The direct folder picker opens this preview before import or link. Archive imports retain their format-specific flow.

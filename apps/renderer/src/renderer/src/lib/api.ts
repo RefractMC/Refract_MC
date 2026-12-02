@@ -395,6 +395,7 @@ function createBrowserApi(): RefractAPI {
       snapshots:     async () => [],
       restoreSnapshot: async () => { throw new Error('Snapshot restore requires the desktop app.') },
       deleteSnapshot: async () => undefined,
+      previewMultiMc: async () => { throw new Error('MultiMC import requires the desktop app.') },
       importMultiMc:  async () => { throw new Error('MultiMC import requires the desktop app.') },
       scanExternal:   async () => [],
       scanExternalFolder: async () => [],
@@ -1038,6 +1039,10 @@ function createTauriApi(): RefractAPI {
         const p = await dialogOpen({ directory: true, multiple: false })
         return typeof p === 'string' ? p : null
       }) as RefractAPI['instance']['browseFolder'],
+      previewMultiMc: (async () => {
+        const p = await dialogOpen({ directory: true, multiple: false })
+        return typeof p === 'string' ? await tinvoke('preview_multimc_instance', { instanceFolder: p }) : null
+      }) as RefractAPI['instance']['previewMultiMc'],
       importMultiMc: (async () => {
         const p = await dialogOpen({ directory: true, multiple: false, title: 'Select MultiMC / Prism Instance Folder' })
         return typeof p === 'string' ? await tinvoke('import_multimc_instance', { instanceFolder: p }) : null

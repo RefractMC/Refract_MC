@@ -1776,13 +1776,13 @@ function Library() {
         onImportFile={handleImportFile}
         onImportMultiMc={async () => {
           try {
-            const inst = await api.instance.importMultiMc()
-            if (inst) {
-              await queryClient.invalidateQueries({ queryKey: ['instances'] })
-              void recordActivity(t.home.activityImportedMmc(inst.name))
+            const preview = await api.instance.previewMultiMc()
+            if (preview) {
+              setExternalInstances([preview])
+              setSyncOpen(true)
             }
           } catch (e) {
-            setLaunchToast(e instanceof Error ? e.message : t.home.importFailedShort)
+            setLaunchToast(e instanceof Error ? e.message : String(e))
           }
         }}
       />
@@ -2144,13 +2144,13 @@ function SyncPanel({ instances, scanning, onClose, onScan, onScanFolder, onLink,
   const [err, setErr] = useState<string | null>(null)
 
   async function handleAction(ext: ExternalInstance, action: 'link' | 'import') {
-    const key = `${ext.source}:${ext.name}:${action}`
+    const key = `${ext.source}:${ext.instanceDir}:${action}`
     setBusy(key)
     setErr(null)
     try {
       if (action === 'link') await onLink(ext)
       else await onImport(ext)
-      setDone(prev => { const n = new Set(prev); n.add(`${ext.source}:${ext.name}`); return n })
+      setDone(prev => { const n = new Set(prev); n.add(`${ext.source}:${ext.instanceDir}`); return n })
     } catch (e) {
       setErr(e instanceof Error ? e.message : t.sync.failed)
     } finally {
@@ -2227,7 +2227,7 @@ function SyncPanel({ instances, scanning, onClose, onScan, onScanFolder, onLink,
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   {list.map(ext => {
-                    const key = `${ext.source}:${ext.name}`
+                    const key = `${ext.source}:${ext.instanceDir}`
                     const isDone = done.has(key)
                     const isLinkBusy = busy === `${key}:link`
                     const isImportBusy = busy === `${key}:import`
@@ -2239,6 +2239,12 @@ function SyncPanel({ instances, scanning, onClose, onScan, onScanFolder, onLink,
                             MC {ext.minecraftVersion}
                             {ext.modLoader && <span style={{ marginLeft: 6, color: 'var(--accent)' }}>{ext.modLoader}{ext.modLoaderVersion ? ` ${ext.modLoaderVersion}` : ''}</span>}
                           </div>
+                          {ext.componentPreview && <div style={{ fontSize: 12, overflowWrap: 'anywhere' }}>
+                            <div>{t.sync.selectedComponents} {ext.componentPreview.selected.join(', ')}</div>
+                            {ext.componentPreview.unhandled.length > 0 && <div>{t.sync.unhandledComponents} {ext.componentPreview.unhandled.join(', ')}</div>}
+                            {ext.componentPreview.localPatches.length > 0 && <div>{t.sync.localPatches} {ext.componentPreview.localPatches.join(', ')}</div>}
+                            {ext.componentPreview.patchesUnreadable && <div>{t.sync.patchesUnreadable}</div>}
+                          </div>}
                         </div>
                         {isDone ? (
                           <span style={{ fontSize: 11, color: 'var(--accent)', fontWeight: 700 }}>{t.sync.added}</span>
