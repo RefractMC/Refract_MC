@@ -45,6 +45,7 @@ const TEMPLATE_DEFS: TemplateDef[] = [
 ]
 
 interface CreateInput {
+  personalTemplateId?: string
   name: string
   minecraftVersion: string
   modLoader?: ModLoader
@@ -123,6 +124,16 @@ export function CreateInstanceDialog({ open, onOpenChange, onCreate, onImportFil
     return () => { active = false }
   }, [modLoader, mcVersion])
 
+  const [personalTemplates, setPersonalTemplates] = useState<Array<{ id: string; name: string }>>([])
+  const [personalTemplateId, setPersonalTemplateId] = useState('')
+  const [templateError, setTemplateError] = useState('')
+  useEffect(() => {
+    let active = true
+    if (open) api.instance.listTemplates().then(list => { if (active) setPersonalTemplates(list) })
+      .catch(e => { if (active) setTemplateError(String(e)) })
+    return () => { active = false }
+  }, [open])
+
   const [activeTemplate, setActiveTemplate] = useState<string | null>(null)
 
   function applyTemplate(tpl: Template) {
@@ -135,6 +146,7 @@ export function CreateInstanceDialog({ open, onOpenChange, onCreate, onImportFil
   }
 
   function reset() {
+    setPersonalTemplateId(''); setTemplateError('')
     setName(t.createInst.defaultName); setMcVersion('1.21.1'); setSnap(false)
     setModLoader(''); setLoaderVersion(''); setLoaderVersions([]); setLoaderVersionRecommended(undefined)
     setMemGB(defaultMemGB); setGroupId(''); setActiveTemplate(null)
@@ -147,9 +159,9 @@ export function CreateInstanceDialog({ open, onOpenChange, onCreate, onImportFil
     if (!name.trim() || loading) return
     setLoading(true)
     try {
-      await onCreate({ name: name.trim(), minecraftVersion: mcVersion, modLoader: modLoader || undefined, modLoaderVersion: loaderVersion || undefined, memoryMb: memGB * 1024, groupId: groupId.trim() || undefined })
+      await onCreate({ personalTemplateId: personalTemplateId || undefined, name: name.trim(), minecraftVersion: mcVersion, modLoader: modLoader || undefined, modLoaderVersion: loaderVersion || undefined, memoryMb: memGB * 1024, groupId: groupId.trim() || undefined })
       onOpenChange(false); reset()
-    } finally { setLoading(false) }
+    } catch (e) { setTemplateError(String(e)) } finally { setLoading(false) }
   }
 
   const fillPct = ((memGB - 1) / (maxRamGb - 1)) * 100
@@ -242,6 +254,13 @@ export function CreateInstanceDialog({ open, onOpenChange, onCreate, onImportFil
             {/* Right: form */}
             <form id="ni-form" onSubmit={handleCreate} style={{ padding: '22px 24px 4px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 18 }}>
 
+              {templateError && <div role="alert">{templateError}</div>}
+              {personalTemplates.length > 0 && <label>{t.createInst.personalTemplate}
+                <select value={personalTemplateId} onChange={e => setPersonalTemplateId(e.target.value)}>
+                  <option value="">{t.createInst.noTemplate}</option>
+                  {personalTemplates.map(tpl => <option key={tpl.id} value={tpl.id}>{tpl.name}</option>)}
+                </select>
+              </label>}
               {/* Templates */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <label style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.10em', textTransform: 'uppercase', color: 'var(--ink-3)' }}>{t.createInst.startFromTemplate}</label>
