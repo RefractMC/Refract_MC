@@ -990,3 +990,5 @@ Individual content update locks are stored as Modrinth project IDs in the option
 Installed mod records can include direct required provider project IDs in `requiredProjectIds`. The mod list matches records to files on disk and reports enabled dependents before a disable. Missing records and missing provider declarations leave dependency coverage incomplete.
 
 Personal instance templates store independent copies of selected game options, resource packs and servers in `instance-templates/<uuid>`. New instances may apply one template alongside a launcher preset. Worlds and launcher commands are excluded. Launcher reset removes stored templates.
+
+Prism and MultiMC folder discovery previews the selected Minecraft and loader versions, additional component versions and local patch filenames. The direct folder picker opens this preview before import or link. Archive imports retain their format-specific flow.

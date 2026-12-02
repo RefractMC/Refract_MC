@@ -17,6 +17,7 @@ export interface NativeOperation {
 export interface ExternalInstance {
   source: 'prism' | 'multimc' | 'modrinth' | 'atlauncher' | 'curseforge' | 'gdlauncher'
   sourceName: string
+  componentPreview?: { selected: string[]; unhandled: string[]; localPatches: string[]; patchesUnreadable: boolean }
   name: string
   minecraftVersion: string
   modLoader?: string
@@ -243,6 +244,7 @@ declare global {
         snapshots:      (instanceId: string) => Promise<import('@/lib/api').InstanceSnapshot[]>
         restoreSnapshot:(instanceId: string, snapshotId: string) => Promise<import('@refract/core').Instance>
         deleteSnapshot: (instanceId: string, snapshotId: string) => Promise<void>
+        previewMultiMc: () => Promise<ExternalInstance | null>
         importMultiMc:  () => Promise<import('@refract/core').Instance | null>
         scanExternal:   () => Promise<ExternalInstance[]>
         scanExternalFolder: () => Promise<ExternalInstance[]>
