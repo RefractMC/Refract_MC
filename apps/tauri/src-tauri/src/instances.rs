@@ -416,11 +416,30 @@ pub fn get_instance_by_id(id: String) -> Result<Option<Value>, String> {
 }
 
 #[tauri::command]
-pub fn create_instance(input: Value) -> Result<Value, String> {
+pub fn create_instance(mut input: Value) -> Result<Value, String> {
     if input.get("externalGameDir").is_some() || input.get("externalSource").is_some() {
         return Err(
             "Use the external-instance linking operation to link an existing game folder.".into(),
         );
+    }
+    let template = input
+        .as_object_mut()
+        .and_then(|obj| obj.remove("personalTemplateId"));
+    if let Some(id) = template {
+        let source = template_directory(id.as_str().ok_or("Invalid template ID.")?)?;
+        return crate::operations::run_new_sync(crate::operations::Kind::Mutation, || {
+            if !source.is_dir() {
+                return Err("The selected template is unavailable.".into());
+            }
+            let instance = create_instance_owned(input)?;
+            let id = instance["id"].as_str().ok_or("Missing instance ID.")?;
+            if let Err(error) =
+                game_dir(id).and_then(|dest| copy_template(&source, &dest, true, true, true))
+            {
+                return Err(rollback_created_instance(id, error));
+            }
+            Ok(instance)
+        });
     }
     create_instance_inner(input)
 }
@@ -814,6 +833,94 @@ pub(crate) fn rollback_created_instance(id: &str, operation_error: String) -> St
             "{operation_error}; cleanup of the incomplete instance also failed: {cleanup_error}"
         ),
     }
+}
+
+fn templates_root() -> Result<PathBuf, String> {
+    fs_safety::checked_join(&paths::data_dir(), "instance-templates")
+}
+
+fn template_directory(id: &str) -> Result<PathBuf, String> {
+    let id = uuid::Uuid::parse_str(id).map_err(|_| "Invalid template ID.")?;
+    fs_safety::checked_join(&templates_root()?, &id.to_string())
+}
+
+fn copy_template(
+    source: &Path,
+    destination: &Path,
+    options: bool,
+    packs: bool,
+    servers: bool,
+) -> Result<(), String> {
+    fs_safety::directory_root(source)?;
+    fs_safety::directory_root(destination)?;
+    let mut files = Vec::new();
+    if options {
+        files.extend(["options.txt", "optionsof.txt", "optionsshaders.txt"]);
+    }
+    if servers {
+        files.push("servers.dat");
+    }
+    copy_game_files_checked(source, destination, &files)?;
+    if packs {
+        copy_game_directories_checked(source, destination, &["resourcepacks"])?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub fn save_instance_template(
+    instance_id: String,
+    name: String,
+    options: bool,
+    packs: bool,
+    servers: bool,
+) -> Result<(), String> {
+    let name = name.trim();
+    if name.is_empty() || name.chars().count() > 100 || !(options || packs || servers) {
+        return Err("Choose a template name and at least one item to copy.".into());
+    }
+    crate::operations::run_sync(&instance_id, crate::operations::Kind::Mutation, || {
+        let root = templates_root()?;
+        fs::create_dir_all(&root).map_err(|e| e.to_string())?;
+        let id = uuid::Uuid::new_v4().to_string();
+        let stage = fs_safety::checked_join(&root, &format!("pending-{id}"))?;
+        let destination = template_directory(&id)?;
+        fs::create_dir(&stage).map_err(|e| e.to_string())?;
+        let result = (|| {
+            copy_template(&game_dir(&instance_id)?, &stage, options, packs, servers)?;
+            persistence::write_json(&stage.join("name.json"), name)?;
+            fs::rename(&stage, destination).map_err(|e| e.to_string())
+        })();
+        if result.is_err() {
+            fs::remove_dir_all(stage).map_err(|e| format!("Could not clean up template: {e}"))?;
+        }
+        result
+    })
+}
+
+#[tauri::command]
+pub fn list_instance_templates() -> Result<Vec<Value>, String> {
+    let root = templates_root()?;
+    let entries = match fs::read_dir(root) {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(e.to_string()),
+    };
+    let mut templates = Vec::new();
+    for entry in entries {
+        let entry = entry.map_err(|e| e.to_string())?;
+        let id = entry.file_name().to_string_lossy().into_owned();
+        if uuid::Uuid::parse_str(&id).is_err() {
+            continue;
+        }
+        let path = fs_safety::checked_join(&template_directory(&id)?, "name.json")?;
+        let name: Option<String> = persistence::read_json(&path, || None)?;
+        if let Some(name) = name {
+            templates.push(json!({"id": id, "name": name}));
+        }
+    }
+    templates.sort_by(|a, b| a["name"].as_str().cmp(&b["name"].as_str()));
+    Ok(templates)
 }
 
 #[derive(Deserialize)]
@@ -1412,6 +1519,30 @@ mod tests {
             .expect_err("a destination file must not be treated as a directory");
         assert!(error.contains("Could not create copy directory"));
 
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn template_files_are_independent_and_worlds_stay_excluded() {
+        let root = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+        let source = root.join("source");
+        let template = root.join("template");
+        let target = root.join("target");
+        fs::create_dir_all(source.join("saves/world")).unwrap();
+        fs::create_dir_all(source.join("resourcepacks")).unwrap();
+        fs::write(source.join("options.txt"), "sensitivity:0.4").unwrap();
+        fs::write(source.join("servers.dat"), "servers").unwrap();
+        fs::write(source.join("resourcepacks/example.zip"), "pack").unwrap();
+        super::copy_template(&source, &template, true, true, false).unwrap();
+        fs::remove_dir_all(&source).unwrap();
+        super::copy_template(&template, &target, true, true, true).unwrap();
+        assert_eq!(
+            fs::read(target.join("options.txt")).unwrap(),
+            b"sensitivity:0.4"
+        );
+        assert!(target.join("resourcepacks/example.zip").is_file());
+        assert!(!target.join("saves").exists());
+        assert!(!target.join("servers.dat").exists());
         fs::remove_dir_all(root).unwrap();
     }
 

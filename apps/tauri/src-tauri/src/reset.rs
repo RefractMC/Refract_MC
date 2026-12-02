@@ -17,6 +17,7 @@ const DIRECTORIES: &[&str] = &[
     "cache",
     "logs",
     "snapshots",
+    "instance-templates",
     "skins",
 ];
 const DOCUMENTS: &[&str] = &[

@@ -107,6 +107,9 @@ export function EditInstanceDialog({ instance, open, onOpenChange, onSave, onDel
   const [showDuplicateOptions, setShowDuplicateOptions] = useState(false)
   const [duplicateName, setDuplicateName] = useState('')
   const [duplicateOptions, setDuplicateOptions] = useState(DEFAULT_DUPLICATE_OPTIONS)
+  const [templateName, setTemplateName] = useState('')
+  const [templateFiles, setTemplateFiles] = useState({ options: true, packs: false, servers: false })
+  const [templateMessage, setTemplateMessage] = useState('')
   const [duplicateError, setDuplicateError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const duplicatePanelRef = useRef<HTMLDivElement>(null)
@@ -147,6 +150,7 @@ export function EditInstanceDialog({ instance, open, onOpenChange, onSave, onDel
       setSnapshotMessage(null)
       setSnapshotConfirm(null)
       setShowDuplicateOptions(false)
+      setTemplateName(instance.name); setTemplateMessage(''); setTemplateFiles({ options: true, packs: false, servers: false })
       setDuplicateName(`${instance.name} (copy)`)
       setDuplicateOptions(DEFAULT_DUPLICATE_OPTIONS)
       setDuplicateError(null)
@@ -850,6 +854,30 @@ export function EditInstanceDialog({ instance, open, onOpenChange, onSave, onDel
                   {duplicateError && <div role="alert" style={{ fontSize: 11, color: 'var(--lava)' }}>{duplicateError}</div>}
                 </div>
               )}
+
+              <details>
+                <summary>{t.editInst.saveTemplate}</summary>
+                <label>{t.editInst.templateName}
+                  <input className="ni-input" value={templateName} maxLength={100} onChange={e => setTemplateName(e.target.value)} />
+                </label>
+                {([['options', t.editInst.copyGameOptions], ['packs', t.editInst.copyResourcePacks],
+                  ['servers', t.editInst.copyServers]] as const).map(([key, label]) => <label key={key} className="ni-check">
+                  <input type="checkbox" checked={templateFiles[key]} onChange={e => setTemplateFiles(prev => ({ ...prev, [key]: e.target.checked }))} />
+                  {label}
+                </label>)}
+                <button className="ni-btn ni-btn-soft" type="button"
+                  disabled={loading || snapshotBusy || !templateName.trim() || !Object.values(templateFiles).some(Boolean)}
+                  onClick={async () => {
+                    if (!instance) return
+                    setLoading(true)
+                    try {
+                      await api.instance.saveTemplate(instance.id, templateName, templateFiles.options, templateFiles.packs, templateFiles.servers)
+                      setTemplateMessage(t.editInst.templateSaved)
+                    } catch (e) { setTemplateMessage(String(e)) }
+                    finally { setLoading(false) }
+                  }}>{t.editInst.saveTemplate}</button>
+                {templateMessage && <p role="status">{templateMessage}</p>}
+              </details>
 
               {/* Pin toggle */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>

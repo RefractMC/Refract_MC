@@ -153,6 +153,8 @@ pub fn run() {
             log::logs_clear,
             instances::instances_list,
             instances::get_instance_by_id,
+            instances::list_instance_templates,
+            instances::save_instance_template,
             instances::create_instance,
             instances::update_instance,
             instances::delete_instance,
