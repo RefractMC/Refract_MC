@@ -82,6 +82,28 @@ nix flake check
 nix build
 ```
 
+### What GitHub runs
+
+Regression Checks uses the same changed-file rules on PRs and pushes to `main`.
+The PR run tests GitHub's proposed merge commit. Open **CI passed** to see the
+selected jobs and any skips. Changes to the routing rules, unclassified paths,
+and diffs that CI can't verify run the full suite. Manual and scheduled runs
+also run the full suite.
+
+Renderer source changes run renderer checks and build the affected packages.
+Rust changes run native tests and rebuild the packages that use that code.
+Locale changes run Lexmit and the renderer build. English locale changes also
+run native tests because Rust reads `locales/en.json` at compile time.
+Dependency Review checks PRs that change dependencies. The full security
+audits run separately.
+
+Before making **CI passed** required on `main`, verify the check on a regular
+PR and a fork PR. Require the branch to be up to date before merging. Lexmit
+verifies its generated files and pushes them directly to `main`. Those pushes
+use `GITHUB_TOKEN`, so they don't trigger another Regression Checks run.
+Verify the writer can still push under the proposed rules before enforcing
+them. If it needs a bypass, scope it to a dedicated Lexmit identity.
+
 ## Pull request rules
 
 Use the [pull request template](.github/pull_request_template.md) to summarize the

@@ -40,8 +40,15 @@ jobs:
           commit=$(git rev-parse HEAD)
           printf 'commit=%s\n' "$commit" >> "$GITHUB_OUTPUT"
 
-  release:
+  audit:
+    name: Audit release dependencies
     needs: preflight
+    uses: ./.github/workflows/security-audit.yml
+    with:
+      ref: ${{ needs.preflight.outputs.commit }}
+
+  release:
+    needs: [preflight, audit]
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.platform }}
     env:

@@ -1,32 +1,18 @@
 name: Packaging Checks
 
 on:
-  pull_request:
-    paths:
-      - '.gitattributes'
-      - '.github/workflows/packaging.yml'
-      - '.github/workflows/update-package-manifests.yml'
-      - 'packaging/scripts/update-packages.py'
-      - 'packaging/scripts/pnpm-deps.nix'
-      - 'packaging/scripts/test_nix_integration.py'
-      - 'nix/**'
-      - 'flake.nix'
-      - 'flake.lock'
-      - 'package.json'
-      - 'pnpm-lock.yaml'
-      - 'pnpm-workspace.yaml'
-      - '.npmrc'
-      - 'apps/*/package.json'
-      - 'packages/*/package.json'
-      - 'apps/tauri/src-tauri/Cargo.toml'
-      - 'apps/tauri/src-tauri/Cargo.lock'
-      - 'apps/tauri/src-tauri/tauri*.json'
-  # Every main push builds the package, so source-only changes that break the
-  # Nix sandbox (for example, tests that need network access) surface after one
-  # merge without making every pull request wait for the full Nix build.
-  push:
-    branches: [main]
+  workflow_call:
+    inputs:
+      cold:
+        description: Build without the Rust dependency cache.
+        type: boolean
+        default: false
   workflow_dispatch:
+    inputs:
+      cold:
+        description: Build without the Rust dependency cache.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -38,8 +24,12 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
-      - name: Configure build temporary directory
-        run: printf 'TMPDIR=%s\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+        with:
+          persist-credentials: false
+      - name: Configure temporary paths
+        run: |
+          printf 'TMPDIR=%s\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+          printf 'CARGO_ARCHIVE=%s/refract-nix-cargo.tar.zst\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - name: Install Nix
         uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
         with:
@@ -52,5 +42,38 @@ jobs:
         run: nix flake check --no-update-lock-file
       - name: Evaluate Linux ARM package
         run: nix eval --raw --no-update-lock-file .#packages.aarch64-linux.refract.drvPath
+      - name: Restore compiled Rust dependencies
+        id: cargo-cache
+        if: ${{ !inputs.cold }}
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ env.CARGO_ARCHIVE }}
+          key: >-
+            refract-nix-cargo-${{ runner.arch }}-${{ hashFiles('flake.nix', 'flake.lock', 'nix/**', '.github/workflows/packaging.yml', '.gitattributes', '**/Cargo.toml', '**/Cargo.lock', '**/.cargo/config*', 'apps/tauri/src-tauri/compat/**') }}
       - name: Build Linux x64 package
-        run: nix build --no-link --print-build-logs --no-update-lock-file .#refract
+        env:
+          CACHE_HIT: ${{ steps.cargo-cache.outputs.cache-hit }}
+          EXPORT_CACHE: ${{ !inputs.cold && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+        run: |
+          flags=(--no-link --print-build-logs --no-update-lock-file)
+          if [[ "$CACHE_HIT" == true && -s "$CARGO_ARCHIVE" ]]; then
+            nix build "${flags[@]}" --file nix/ci-package.nix --argstr cacheArchive "$CARGO_ARCHIVE" package
+          elif [[ "$EXPORT_CACHE" == true ]]; then
+            outputs="$RUNNER_TEMP/refract-nix-outputs.json"
+            nix build "${flags[@]}" --json --file nix/ci-package.nix --arg exportCache true package artifacts > "$outputs"
+            artifacts=$(jq -er 'map(.outputs.cargoCache // empty) | first' "$outputs")
+            cp "$artifacts/target.tar.zst" "$CARGO_ARCHIVE"
+          else
+            nix build "${flags[@]}" .#refract
+          fi
+      - name: Save compiled Rust dependencies
+        if: >-
+          !inputs.cold && github.ref == 'refs/heads/main' &&
+          (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+          steps.cargo-cache.outputs.cache-hit != 'true' && steps.cargo-cache.outputs.cache-primary-key != ''
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ env.CARGO_ARCHIVE }}
+          key: ${{ steps.cargo-cache.outputs.cache-primary-key }}

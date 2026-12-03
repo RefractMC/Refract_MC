@@ -1,9 +1,14 @@
 name: Development Builds
 
 on:
-  push:
-    branches:
-      - main
+  workflow_call:
+    inputs:
+      platforms:
+        required: true
+        type: string
+      upload-artifacts:
+        type: boolean
+        default: false
   workflow_dispatch:
 
 permissions:
@@ -11,41 +16,20 @@ permissions:
 
 jobs:
   build:
-    name: ${{ matrix.name }}
-    runs-on: ${{ matrix.os }}
+    name: >-
+      ${{ fromJSON('{"windows":"Windows","linux":"Linux","macos-arm":"macOS Apple Silicon","macos-intel":"macOS Intel"}')[matrix.platform] }}
+    runs-on: >-
+      ${{ fromJSON('{"windows":"windows-latest","linux":"ubuntu-22.04","macos-arm":"macos-latest","macos-intel":"macos-15-intel"}')[matrix.platform] }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: Windows
-            os: windows-latest
-            artifact: refract-windows
-            bundles: |
-              apps/tauri/src-tauri/target/release/bundle/nsis/*.exe
-              apps/tauri/src-tauri/target/release/bundle/msi/*.msi
-          - name: macOS Apple Silicon
-            os: macos-latest
-            artifact: refract-macos-arm64
-            bundles: |
-              apps/tauri/src-tauri/target/release/bundle/dmg/*.dmg
-              apps/tauri/src-tauri/target/release/bundle/macos/*.app.tar.gz
-          - name: macOS Intel
-            os: macos-15-intel
-            artifact: refract-macos-intel
-            bundles: |
-              apps/tauri/src-tauri/target/release/bundle/dmg/*.dmg
-              apps/tauri/src-tauri/target/release/bundle/macos/*.app.tar.gz
-          - name: Linux
-            os: ubuntu-latest
-            artifact: refract-linux
-            bundles: |
-              apps/tauri/src-tauri/target/release/bundle/appimage/*.AppImage
-              apps/tauri/src-tauri/target/release/bundle/deb/*.deb
-              apps/tauri/src-tauri/target/release/bundle/rpm/*.rpm
+        platform: ${{ fromJSON(inputs.platforms || '["windows","linux","macos-arm","macos-intel"]') }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Install pnpm
         uses: pnpm/action-setup@v6
@@ -76,15 +60,16 @@ jobs:
         uses: swatinem/rust-cache@v2
         with:
           workspaces: apps/tauri/src-tauri
+          save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # XProtect's behavioral scanner intermittently locks the DMG staging dir,
-      # making `hdiutil create` fail with "Resource busy" — see
+      # XProtect can lock the DMG staging directory while hdiutil needs it.
       # https://github.com/actions/runner-images/issues/7522
-      - name: Stop XProtect (hdiutil "Resource busy" workaround)
+      - name: Stop XProtect before bundling
         if: runner.os == 'macOS'
+        timeout-minutes: 1
         run: |
           sudo pkill -9 XProtect >/dev/null 2>&1 || true
           while pgrep XProtect >/dev/null; do sleep 3; done
@@ -92,10 +77,48 @@ jobs:
       - name: Build development bundle
         run: pnpm --filter @refract/tauri-poc build --verbose
 
+      - name: Verify development bundles
+        id: bundles
+        shell: bash
+        run: |
+          bundle_dir=apps/tauri/src-tauri/target/release/bundle
+          case "$RUNNER_OS" in
+            Windows) paths=('nsis/*.exe' 'msi/*.msi') ;;
+            Linux) paths=('appimage/*.AppImage' 'deb/*.deb' 'rpm/*.rpm') ;;
+            macOS) paths=('dmg/*.dmg') ;;
+            *) printf '::error::Unsupported bundle OS %s\n' "$RUNNER_OS"; exit 1 ;;
+          esac
+
+          for pattern in "${paths[@]}"; do
+            if ! compgen -G "$bundle_dir/$pattern" >/dev/null; then
+              printf '::error::Missing bundle matching %s\n' "$bundle_dir/$pattern"
+              exit 1
+            fi
+          done
+
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            paths+=('macos/*.app.tar.gz')
+          fi
+
+          {
+            printf 'paths<<EOF\n'
+            printf '%s\n' "${paths[@]/#/$bundle_dir/}"
+            printf 'EOF\n'
+          } >> "$GITHUB_OUTPUT"
+
       - name: Upload development artifacts
+        id: upload
+        if: inputs.upload-artifacts || (github.event_name == 'workflow_dispatch' && !inputs.platforms)
+        continue-on-error: ${{ github.event_name == 'push' }}
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.artifact }}
-          path: ${{ matrix.bundles }}
+          name: >-
+            ${{ format('refract-{0}', matrix.platform == 'macos-arm' && 'macos-arm64' || matrix.platform) }}
+          path: ${{ steps.bundles.outputs.paths }}
           if-no-files-found: error
           retention-days: 14
+
+      - name: Report artifact delivery failure
+        if: github.event_name == 'push' && steps.upload.outcome == 'failure'
+        shell: bash
+        run: echo '::warning::The bundles passed verification, but GitHub did not receive the artifacts.'

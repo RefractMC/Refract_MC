@@ -832,26 +832,36 @@ tests in modules including downloader, Forge, Java, launch, modpack, filesystem 
 instance ownership and vault initialization. `pnpm check:contracts` validates locale
 types, array lengths and interpolation with English fallbacks, plus registered IPC
 command names and explicit argument objects. Dynamic payloads and event/result shapes
-still need integration coverage. The regression workflow runs these checks, scoped lint,
-renderer build, Rust formatting and tests on all four supported platform runners. `cargo test`
-already compiles everything `cargo check` would, so CI does not run a separate check.
+still need integration coverage. Regression Checks runs lint, typecheck,
+renderer tests, contracts, and Rust formatting once on Linux when their
+inputs change. Native changes run `cargo test --locked` on the affected
+platforms. Those tests already compile the targets covered by `cargo check`.
 
 ## CI and release automation
 
 | Workflow | Trigger | Result |
 | --- | --- | --- |
-| `development-builds.yml` | Push to `main` or manual | Unsigned Windows, macOS ARM/Intel, and Linux artifacts retained for 14 days. |
-| `regression.yml` | PR, push to `main`, manual | Changelog checks, four-platform renderer/native regression, and Linux package metadata checks. |
+| `development-builds.yml` | Called by Regression Checks, or manual | Builds and verifies unsigned bundles on selected platforms. Main pushes and direct manual runs upload the artifacts for 14 days. |
+| `regression.yml` | PR to `main`, push to `main`, weekly, manual | Selects the same checks for a proposed merge and a push with the same changes. Includes native tests, Nix, unsigned bundles, and PR Dependency Review when applicable. Reports the selection and results in **CI passed**. |
 | `translation-status.yml` | Translation inputs changed on `main`, weekly, manual | Runs the pinned Lexmit writer and publishes changes as `github-actions[bot]`. |
-| `packaging.yml` | PRs that change Nix, dependency, configuration, or helper files; every push to `main`; manual | Real Nix helper evaluation, flake checks, Linux ARM evaluation, and a full Linux x64 Nix build whose sandboxed Rust tests use the dev profile. |
-| `security-audit.yml` | PR, push to `main`, weekly, manual | Lockfile-only pnpm audit and cargo audit with documented ignores. Compilation and typechecking live in `regression.yml`. |
-| `release-tauri.yml` | `v*.*.*` tag or manual | Multi-platform draft GitHub release, updater artifacts, stable filenames, and rewritten `latest.json`. |
+| `packaging.yml` | Called by Regression Checks for Nix inputs, or manual | Nix helper and flake checks, Linux ARM evaluation, and the full Linux x64 package build and sandboxed tests. |
+| `security-audit.yml` | Push to `main`, weekly, manual, release preflight | Independent pnpm and Cargo lockfile audits with the exceptions in `SECURITY.md`. |
+| `release-tauri.yml` | `v*.*.*` tag or manual | Audits the tagged lockfiles before building the signed packages, updater artifacts, and release draft. |
 | `publish-aur.yml` | Published stable release or manual | Downloads the stable RPM, updates PKGBUILD/checksum and `.SRCINFO`, then pushes `refract-launcher-bin` to AUR. |
 | `update-package-manifests.yml` | Published stable release or manual | Refreshes package hashes and opens a pull request; it never pushes package metadata directly to `main`. |
 | `build-msix.yml` | Manual, published tag | Builds and signs an optional MSIX package, then uploads it to the selected release when certificate secrets exist. |
 | `discord-changelog.yml` | Published release or manual | Posts the matching `CHANGELOG.md` section through a Discord webhook. |
 
-Rust build caches are saved only from `main` (`save-if`). Pull request runs restore the `main` cache but do not save their own, because GitHub scopes those caches to `refs/pull/N/merge`, where nothing else can reuse them, and they count against the repository's 10 GB cache quota. Workflow scripts read dispatch inputs through `env:` instead of interpolating `${{ inputs.* }}` into `run:` source.
+`ci_plan.py` selects jobs from Git's diff of the checked-out tree against its
+base. It selects the full suite if it can't verify the diff. A later PR commit
+cancels superseded runs for that PR. The managed CodeQL workflow and full
+security audits report separately from **CI passed**.
+
+Native Rust caches and Nix dependency archives are saved from `main`. Pull
+requests restore them. The Nix key covers the Cargo and Nix inputs and the
+archive holds compiled dependencies for the release and test profiles. The
+weekly run builds without that archive. Workflow scripts pass dispatch inputs
+through environment variables.
 
 Dependabot batches routine npm and Cargo minor and patch updates monthly, with one
 pull request per ecosystem. Major upgrades get their own pull requests. Security
