@@ -224,6 +224,7 @@ pub fn run() {
             creator::creator_connect_from_file,
             creator::creator_disconnect,
             creator::creator_publish,
+            mods::set_mod_update_lock,
             mods::check_mod_updates,
             mods::apply_mod_updates,
             mods::uninstall_mod,

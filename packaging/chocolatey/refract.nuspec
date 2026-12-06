@@ -10,7 +10,7 @@
     <projectSourceUrl>https://github.com/RefractMC/Refract_MC</projectSourceUrl>
     <packageSourceUrl>https://github.com/RefractMC/Refract_MC/tree/main/packaging/chocolatey</packageSourceUrl>
     <docsUrl>https://github.com/RefractMC/Refract_MC/releases/tag/v1.5.0</docsUrl>
-    <iconUrl>https://raw.githubusercontent.com/RefractMC/Refract_MC/main/apps/tauri/src-tauri/icons/icon.png</iconUrl>
+    <iconUrl>https://cdn.jsdelivr.net/gh/RefractMC/Refract_MC@v1.5.0/apps/tauri/src-tauri/icons/icon.png</iconUrl>
     <copyright>Copyright © RefractMC</copyright>
     <licenseUrl>https://github.com/RefractMC/Refract_MC/blob/main/LICENSE</licenseUrl>
     <requireLicenseAcceptance>false</requireLicenseAcceptance>

@@ -829,6 +829,8 @@ fn publish_content_install(
 
 #[derive(Serialize, Clone)]
 pub struct ModUpdateEntry {
+    #[serde(rename = "updateLocked")]
+    update_locked: bool,
     filename: String,
     #[serde(rename = "projectId")]
     project_id: String,
@@ -922,6 +924,35 @@ fn sha512_file_cached(path: &Path, meta: &fs::Metadata) -> Result<String, String
     Ok(hash)
 }
 
+fn update_locks(instance: &Value) -> Vec<String> {
+    instance["modUpdateLocks"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(str::to_owned)
+        .collect()
+}
+
+#[tauri::command]
+pub fn set_mod_update_lock(
+    instance_id: String,
+    project_id: String,
+    locked: bool,
+) -> Result<(), String> {
+    crate::operations::run_sync(&instance_id, crate::operations::Kind::Mutation, || {
+        instances::mutate_instance(&instance_id, |instance| {
+            let mut ids = update_locks(instance);
+            ids.retain(|id| id != &project_id);
+            if locked {
+                ids.push(project_id);
+            }
+            instance["modUpdateLocks"] = json!(ids);
+            Ok(())
+        })
+    })
+}
+
 #[tauri::command]
 pub async fn check_mod_updates(
     instance_id: String,
@@ -971,10 +1002,12 @@ pub async fn check_mod_updates(
     if entries.is_empty() {
         return Ok(Vec::new());
     }
+    let locks = update_locks(&instance);
     sig_parts.sort();
     let signature = {
         let mut h = DefaultHasher::new();
         sig_parts.hash(&mut h);
+        locks.hash(&mut h);
         h.finish()
     };
 
@@ -1116,6 +1149,9 @@ pub async fn check_mod_updates(
         };
         net::validate_url(download_url, net::MODRINTH_HOSTS)?;
         out.push(ModUpdateEntry {
+            update_locked: locks
+                .iter()
+                .any(|id| current_version["project_id"].as_str() == Some(id.as_str())),
             filename,
             project_id: current_version
                 .get("project_id")
@@ -1376,11 +1412,22 @@ async fn apply_mod_updates_owned(
 ) -> Result<Vec<ApplyModUpdateResult>, String> {
     use futures_util::StreamExt;
     let game_root = game_dir(&instance_id)?;
+    let instance =
+        instances::get_instance_by_id(instance_id.clone())?.ok_or("Instance not found")?;
+    let locks = update_locks(&instance);
     let staged_results: Vec<(usize, String, Result<StagedContentUpdate, String>)> =
         futures_util::stream::iter(updates.into_iter().enumerate().map(|(index, update)| {
             let game_root = game_root.clone();
             let filename = update.filename.clone();
+            let locked = locks.contains(&update.project_id);
             async move {
+                if locked {
+                    return (
+                        index,
+                        filename,
+                        Err("Updates are locked for this project.".to_owned()),
+                    );
+                }
                 let result = stage_content_update(&game_root, index, update).await;
                 (index, filename, result)
             }
@@ -2611,6 +2658,58 @@ mod tests {
             "https://cdn.modrinth.com/new.jar"
         );
         assert_eq!(records[0]["name"], "Example");
+    }
+
+    #[test]
+    #[ignore = "downloads two pinned public mod files from Modrinth"]
+    fn persisted_lock_skips_one_of_three_native_updates() {
+        let instance = crate::instances::TestInstance::new();
+        let mods = instance.directory.join("minecraft/mods");
+        let mut locked = test_update();
+        locked.project_id = "locked-project".into();
+        fs::write(mods.join(&locked.filename), b"original locked file").unwrap();
+        super::set_mod_update_lock(instance.id.clone(), locked.project_id.clone(), true).unwrap();
+        let saved: serde_json::Value =
+            serde_json::from_slice(&fs::read(instance.directory.join("instance.json")).unwrap())
+                .unwrap();
+        assert_eq!(saved["modUpdateLocks"], json!(["locked-project"]));
+
+        let mut updates = vec![locked];
+        for (project, version, filename, hash) in [
+            ("mOgUt4GM", "lEkperf6", "modmenu-7.2.2.jar", "9a7837e04bb34376611b207a3b20e5fe1c82a4822b42929d5b410809ec4b88ff3cac8821c4568f880775bafa3c079dfc7800f8471356a4046248b12607e855eb"),
+            ("uXXizFIs", "unerR5MN", "ferritecore-6.0.1-fabric.jar", "9b7dc686bfa7937815d88c7bbc6908857cd6646b05e7a96ddbdcada328a385bd4ba056532cd1d7df9d2d7f4265fd48bd49ff683f217f6d4e817177b87f6bc457"),
+        ] {
+            let old = format!("{project}-old.jar");
+            fs::write(mods.join(&old), b"old version").unwrap();
+            updates.push(ApplyModUpdate {
+                filename: old,
+                new_filename: filename.into(),
+                project_id: project.into(),
+                latest_version_id: version.into(),
+                download_url: format!("https://cdn.modrinth.com/data/{project}/versions/{version}/{filename}"),
+                sha512: hash.into(),
+                sha1: None,
+                ..test_update()
+            });
+        }
+        let results =
+            tauri::async_runtime::block_on(super::apply_mod_updates(instance.id.clone(), updates))
+                .unwrap();
+        assert_eq!(results.len(), 3);
+        assert_eq!(results[0].filename, "old.jar");
+        assert!(!results[0].success);
+        assert!(results[0].error.as_deref().unwrap().contains("locked"));
+        for updated in &results[1..] {
+            assert!(updated.success, "{:?}", updated.error);
+            assert!(!mods.join(&updated.filename).exists());
+        }
+        assert_eq!(
+            fs::read(mods.join("old.jar")).unwrap(),
+            b"original locked file"
+        );
+        assert!(mods.join("modmenu-7.2.2.jar").is_file());
+        assert!(mods.join("ferritecore-6.0.1-fabric.jar").is_file());
+        assert_eq!(fs::read_dir(mods).unwrap().count(), 3);
     }
 
     fn test_update() -> ApplyModUpdate {
