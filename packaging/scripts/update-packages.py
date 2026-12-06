@@ -185,6 +185,7 @@ def prepare(version: str, hashes: dict[str, str], source_hash: str, dependency_h
     for field, value in (
         ("version", version),
         ("docsUrl", f"https://github.com/{REPO}/releases/tag/v{version}"),
+        ("iconUrl", f"https://cdn.jsdelivr.net/gh/{REPO}@v{version}/apps/tauri/src-tauri/icons/icon.png"),
         ("releaseNotes", f"https://github.com/{REPO}/releases/tag/v{version}"),
     ):
         texts[nuspec] = sub_once(
