@@ -70,7 +70,7 @@ export interface DuplicateInstanceOptions {
   keepPlaytime?: boolean
 }
 
-export type CreateInstanceInput = Omit<Instance, 'id' | 'createdAt' | 'totalTimePlayed' | 'mods' | 'isInstalled'>
+export type CreateInstanceInput = Omit<Instance, 'id' | 'createdAt' | 'totalTimePlayed' | 'mods' | 'isInstalled'> & { personalTemplateId?: string }
 
 export function createInstance(input: CreateInstanceInput): Instance {
   return {

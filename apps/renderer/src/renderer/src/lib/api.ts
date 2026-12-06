@@ -371,6 +371,8 @@ function createBrowserApi(): RefractAPI {
     instance: {
       list: async () => getInstances(),
       getById: async (id) => getInstances().find((instance) => instance.id === id) ?? null,
+      listTemplates: async () => [],
+      saveTemplate: async () => { throw new Error('Saving game files requires the desktop app.') },
       create: async (input) => {
         const instance = createInstance(input as CreateInstanceInput)
         saveInstances([instance, ...getInstances()])
@@ -1024,6 +1026,9 @@ function createTauriApi(): RefractAPI {
       ...base.instance,
       list: (() => tinvoke('instances_list')) as RefractAPI['instance']['list'],
       getById: ((id: string) => tinvoke('get_instance_by_id', { id })) as RefractAPI['instance']['getById'],
+      listTemplates: () => tinvoke('list_instance_templates') as Promise<Array<{ id: string; name: string }>>,
+      saveTemplate: (instanceId, name, options, packs, servers) =>
+        tinvoke('save_instance_template', { instanceId, name, options, packs, servers }) as Promise<void>,
       create: ((input: CreateInstanceInput) => tinvoke('create_instance', { input })) as RefractAPI['instance']['create'],
       update: ((id: string, patch: Partial<Instance>) => tinvoke('update_instance', { id, patch })) as RefractAPI['instance']['update'],
       delete: ((id: string) => tinvoke('delete_instance', { id })) as RefractAPI['instance']['delete'],

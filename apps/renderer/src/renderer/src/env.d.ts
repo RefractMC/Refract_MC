@@ -231,6 +231,8 @@ declare global {
       instance: {
         list:       () => Promise<Instance[]>
         getById:    (id: string) => Promise<Instance | null>
+        listTemplates: () => Promise<Array<{ id: string; name: string }>>
+        saveTemplate: (instanceId: string, name: string, options: boolean, packs: boolean, servers: boolean) => Promise<void>
         create:     (input: CreateInstanceInput) => Promise<Instance>
         update:     (id: string, patch: Partial<Instance>) => Promise<Instance>
         delete:     (id: string) => Promise<void>
