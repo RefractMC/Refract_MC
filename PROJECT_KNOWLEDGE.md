@@ -1005,3 +1005,5 @@ TanStack Query state, severity filters and expandable evidence. Fabric/Quilt JSO
 IDs are inspected for repeated declarations across enabled archives; these are
 warnings pending loader-aware evaluation. Reports remain incomplete, including
 empty directories. The UI offers no automatic file mutations.
+
+Individual content update locks are stored as Modrinth project IDs in the optional instance.json field `modUpdateLocks`. The native batch updater checks those locks before staging downloads. Locks apply to individual content updates, independently of managed modpack replacement.
