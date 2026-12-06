@@ -16,11 +16,14 @@ type ContentEntry = {
   type: ContentType
   enabled: boolean
   sizeKb: number
+  requiredBy?: string[]
+  dependencyInfoIncomplete?: boolean
   iconDataUrl?: string
 }
 type WorldEntry = { name: string; lastModified: number; sizeKb: number }
 type ScreenshotEntry = { filename: string; sizeKb: number; timestamp: number; dataUrl: string | null }
 type ModUpdateEntry = {
+  requiredProjectIds?: string[] | null
   filename: string; projectId: string; latestVersionId: string
   latestVersionName: string; latestFilename: string; downloadUrl: string; hasUpdate: boolean; updateLocked: boolean
   latestSha512: string; latestSha1?: string; contentType: string
@@ -132,13 +135,33 @@ export function InstanceModsDialog({ instance, open, onOpenChange, onUpdateAppli
   const [verifyMsg, setVerifyMsg]        = useState<string | null>(null)
   const [verifyIssues, setVerifyIssues]  = useState(0)
 
+  const [disableReview, setDisableReview] = useState<ContentEntry[]>([])
+
   const load = useCallback(async () => {
     if (!instance) return
     setLoading(true)
     setError(null)
     try {
-      const list = await api.mods.list(instance.id)
-      setItems(list as ContentEntry[])
+      const [list, saved] = await Promise.all([api.mods.list(instance.id), api.instance.getById(instance.id)])
+      const records = new Map((saved?.mods ?? []).filter(m => !m.contentType || m.contentType === 'mod')
+        .map(m => [m.fileName, m]))
+      const parents = new Map<string, string[]>()
+      let incomplete = false
+      for (const entry of list.filter(e => e.type === 'mod' && e.enabled)) {
+        const record = records.get(entry.filename)
+        if (!record?.requiredProjectIds) { incomplete = true; continue }
+        for (const id of record.requiredProjectIds) {
+          const names = parents.get(id) ?? []
+          names.push(record.name)
+          parents.set(id, names)
+        }
+      }
+      setItems(list.map(entry => {
+        if (entry.type !== 'mod') return entry
+        const record = records.get(entry.filename.replace(/\.disabled$/, ''))
+        return { ...entry, requiredBy: parents.get(record?.projectId ?? '') ?? [],
+          dependencyInfoIncomplete: incomplete || !record }
+      }))
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     } finally {
@@ -233,6 +256,7 @@ export function InstanceModsDialog({ instance, open, onOpenChange, onUpdateAppli
     if (!open) return
     setItems([]); setWorlds([]); setScreenshots([]); setModUpdates([]); setServers([]); setProfiles([])
     setProfilesError(null)
+    setDisableReview([])
     setTab('all'); setError(null); setSelectedMods(new Set()); setLoadedTabs(new Set())
     load()
   }, [open, load])
@@ -272,7 +296,8 @@ export function InstanceModsDialog({ instance, open, onOpenChange, onUpdateAppli
     updates:      updatesAvailable.length,
   }
 
-  async function handleToggle(entry: ContentEntry) {
+  async function handleToggle(entry: ContentEntry, reviewed = false) {
+    if (!reviewed && entry.enabled && entry.type === 'mod') { setDisableReview([entry]); return }
     if (!instance) return
     setBusy(prev => new Set([...prev, entry.filename]))
     try {
@@ -403,6 +428,7 @@ export function InstanceModsDialog({ instance, open, onOpenChange, onUpdateAppli
   async function handleBulkToggle(enable: boolean) {
     if (!instance || selectedMods.size === 0) return
     const targets = visible.filter(e => selectedMods.has(e.filename) && e.enabled !== enable && !e.filename.includes('/'))
+    if (!enable && targets.some(e => e.type === 'mod')) { setDisableReview(targets); return }
     setBusy(prev => new Set([...prev, ...targets.map(e => e.filename)]))
     try {
       for (const entry of targets) await api.mods.toggle(instance.id, entry.filename, entry.type)
@@ -592,6 +618,7 @@ export function InstanceModsDialog({ instance, open, onOpenChange, onUpdateAppli
                         projectId: u.projectId,
                         downloadUrl: u.downloadUrl,
                         newFilename: u.latestFilename,
+                        requiredProjectIds: u.requiredProjectIds,
                         latestVersionId: u.latestVersionId,
                         latestVersionName: u.latestVersionName,
                         sha512: u.latestSha512,
@@ -601,6 +628,7 @@ export function InstanceModsDialog({ instance, open, onOpenChange, onUpdateAppli
                     )
                     const failed = results.filter(result => !result.success)
                     await loadUpdates(true)
+                    await load()
                     if (results.some(result => result.success)) {
                       onUpdateApplied?.(instance.id)
                     }
@@ -837,6 +865,22 @@ export function InstanceModsDialog({ instance, open, onOpenChange, onUpdateAppli
         {instance && (tab === 'mod' || tab === 'all') && (
           <ModScannerPanel key={instance.id} instanceId={instance.id} />
         )}
+
+        {disableReview.length > 0 && <div className="detail-strip" role="group" aria-label={td.reviewDisable}>
+          <div>
+            <strong>{td.reviewDisable}</strong>
+            {disableReview.map(e => <div key={e.type + e.filename}>{e.displayName}
+              {e.type === 'mod' && <> &middot; {dependencySummary(e, td)}</>}
+            </div>)}
+          </div>
+          <Button size="sm" variant="danger" onClick={async () => {
+            const entries = disableReview
+            setDisableReview([])
+            for (const entry of entries) await handleToggle(entry, true)
+            setSelectedMods(new Set())
+          }}>{td.disable}</Button>
+          <Button size="sm" variant="secondary" onClick={() => setDisableReview([])}>{td.cancel}</Button>
+        </div>}
 
         {/* Bulk action bar */}
         {isContentTab && selectedMods.size > 0 && (
@@ -1404,6 +1448,12 @@ function UpdateRow({ entry, disabled, onToggleLock }: { entry: ModUpdateEntry; d
   )
 }
 
+function dependencySummary(entry: ContentEntry, t: T['instanceDetail']) {
+  const parents = entry.requiredBy?.length ? t.requiredBy + ' ' + entry.requiredBy.join(', ') : ''
+  return [parents, entry.dependencyInfoIncomplete ? t.dependenciesUnknown : ''].filter(Boolean).join('. ')
+    || t.noDependents
+}
+
 function ContentRow({ entry, isBusy, selected, onSelect, onToggle, onDelete }: {
   entry: ContentEntry
   isBusy: boolean
@@ -1459,6 +1509,7 @@ function ContentRow({ entry, isBusy, selected, onSelect, onToggle, onDelete }: {
         }}>
           {entry.displayName}
         </div>
+        {entry.type === 'mod' && <small>{dependencySummary(entry, t.instanceDetail)}</small>}
         <div style={{ fontSize: 10, color: 'var(--ink-4)', marginTop: 1, display: 'flex', gap: 6, alignItems: 'center' }}>
           <span style={{ color, fontWeight: 600, textTransform: 'uppercase', fontSize: 9, letterSpacing: '.04em' }}>
             {entry.type === 'resourcepack' ? t.instanceDetail.typeResourcePack : entry.type === 'datapack' ? t.instanceDetail.typeDatapack : entry.type === 'shader' ? t.instanceDetail.typeShader : t.instanceDetail.typeMod}
