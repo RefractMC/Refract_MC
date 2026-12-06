@@ -1,5 +1,35 @@
 # Changelog
 
+## 1.5.1
+
+### Added
+
+* Added a German launcher translation. (#214, #222, @TarekLP)
+* Save game options, resource packs, and servers as a personal template for new instances. (#233, @ShevRuslan1)
+* Lock individual Modrinth projects in an instance to keep their installed versions during content updates. (#230, @ShevRuslan1)
+* Preview Minecraft, loader, and component versions before importing or linking a Prism Launcher or MultiMC folder. (#234, @ShevRuslan1)
+* Added a Russian launcher translation. (#228, @ShulhaOleh)
+
+### Changed
+
+* Added Russian and Ukrainian text for personal instance templates, mod update locks, and the Prism Launcher and MultiMC import preview. (#236, @ShevRuslan1)
+* The language setting is now a list of every available translation, with a Translation status window showing how complete each one is. Adding a language only requires a new file in `locales`. (#208, @ShulhaOleh)
+
+### Fixes
+
+* Apply custom theme corner settings consistently across cards, dialogs, buttons, inputs, and loading placeholders. (@ShevRuslan1)
+* Clear incompatible loader selections when changing an instance's Minecraft version or loader, and ignore outdated loader-version lists. (@ShevRuslan1)
+* Remove unused legacy TypeScript authentication, Java detection and launch implementations left after the Tauri migration. (@ShevRuslan1)
+* Add a local mod archive inspection panel with severity filters and metadata details. Compatibility analysis remains incomplete; dependency and version checks are not yet available. (@ShevRuslan1)
+
+### Security
+
+* Update the launcher's ZIP library and remove unused updater ZIP support to address archive extraction advisories. (#181, @ShulhaOleh)
+
+Contributors: @ShevRuslan1, @ShulhaOleh, @TarekLP, @tozetsu
+
+Full comparison: [v1.5.0...v1.5.1](https://github.com/RefractMC/Refract_MC/compare/v1.5.0...v1.5.1)
+
 ## 1.5.0
 
 ### Changed
