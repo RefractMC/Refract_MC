@@ -35,12 +35,12 @@
 }:
 
 let
-  version = "1.5.0";
+  version = "1.5.1";
   src = fetchFromGitHub {
     owner = "RefractMC";
     repo = "Refract_MC";
     rev = "v${version}";
-    hash = "sha256-E7jYsBV/dPYdo4WbzzOGAEeVMsaX0uKViKhusTGjso8=";
+    hash = "sha256-mIsh1hCWf0nzi64N2C3Ta/lUHej//yej6gsQmWngYKM=";
   };
   runtimeLibraries = [
     addDriverRunpath.driverLink libGL libx11 libxcursor libxext libxrandr
@@ -61,7 +61,7 @@ rustPlatform.buildRustPackage {
     inherit version src;
     pnpm = pnpm_11;
     fetcherVersion = 4;
-    hash = "sha256-gHVRfdsvLxJarppTQ+jy6gBSQug8cbQpDiMZTRGX7Fs=";
+    hash = "sha256-gcauGVw0LMexVYbWfeXpadL8K6akllTr/yoE60PcB2U=";
   };
 
   nativeBuildInputs = [ cargo-tauri.hook nodejs_24 pkg-config pnpmConfigHook pnpm_11 wrapGAppsHook4 ];

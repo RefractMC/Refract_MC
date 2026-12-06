@@ -1,5 +1,5 @@
 cask "refract" do
-  version "1.5.0"
+  version "1.5.1"
 
   name "Refract"
   desc "Fast, open-source Minecraft launcher"
@@ -8,13 +8,13 @@ cask "refract" do
   on_arm do
     url "https://github.com/RefractMC/Refract_MC/releases/download/v#{version}/Refract-macOS-arm64.dmg",
         verified: "github.com/RefractMC/Refract_MC/"
-    sha256 "f1f75c59498432961275e203c852d2e0aa81b6a682b4af0d195dedd9ab0e7321"
+    sha256 "9a9bd052d53c6cd60714612a5dd3096535d1f3dc168987a25310a9c6d314827b"
   end
 
   on_intel do
     url "https://github.com/RefractMC/Refract_MC/releases/download/v#{version}/Refract-macOS-x64.dmg",
         verified: "github.com/RefractMC/Refract_MC/"
-    sha256 "af4d875b37619eb21bf0dbcfa36dbc325311f1ddde1bf3b6f8047bd327b2d178"
+    sha256 "1ba033149331764cb9e94cca3e6cdaf1a61388803e7a2fffb7497edb1efa9f70"
   end
 
   app "Refract.app"
