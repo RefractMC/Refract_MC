@@ -1929,6 +1929,7 @@ function Library() {
       })()}
 
       <InstanceModsDialog
+        key={modsTarget?.id}
         instance={modsTarget}
         open={modsTarget !== null}
         onOpenChange={(v) => { if (!v) setModsTarget(null) }}

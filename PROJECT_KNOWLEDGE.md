@@ -1008,4 +1008,6 @@ empty directories. The UI offers no automatic file mutations.
 
 Individual content update locks are stored as Modrinth project IDs in the optional instance.json field `modUpdateLocks`. The native batch updater checks those locks before staging downloads. Locks apply to individual content updates, independently of managed modpack replacement.
 
+The instance details dialog caches content rows and icons per instance in TanStack Query. Reopening shows cached rows during a background refresh. Single and bulk toggles use filenames returned by Rust to update the cache and recalculate dependency details.
+
 Installed mod records can include direct required provider project IDs in `requiredProjectIds`. The mod list matches records to files on disk and reports enabled dependents before a disable. Missing records and missing provider declarations leave dependency coverage incomplete.

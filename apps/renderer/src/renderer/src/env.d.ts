@@ -310,7 +310,7 @@ declare global {
         list:           (instanceId: string) => Promise<Array<{ filename: string; displayName: string; type: 'mod' | 'resourcepack' | 'shader' | 'datapack'; enabled: boolean; sizeKb: number; iconDataUrl?: string }>>
         verify:         (instanceId: string, repair?: boolean) => Promise<Array<{ projectId: string; name: string; fileName: string; status: 'ok' | 'missing' | 'corrupt' | 'unverifiable'; repaired?: boolean; error?: string }>>
         planDeps:       (payload: unknown) => Promise<import('@refract/core').ResolvedDep[]>
-        toggle:         (instanceId: string, filename: string, type: string) => Promise<void>
+        toggle:         (instanceId: string, filename: string, type: string) => Promise<string | null>
         delete:         (instanceId: string, filename: string, type: string) => Promise<void>
         installLocal:   (instanceId: string, srcPath: string) => Promise<string>
         profilesList:   (instanceId: string) => Promise<Array<{ id: string; name: string; enabledFiles: string[] }>>

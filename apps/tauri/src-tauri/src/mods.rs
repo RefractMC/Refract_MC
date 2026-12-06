@@ -392,7 +392,7 @@ pub fn mods_toggle(
     instance_id: String,
     filename: String,
     r#type: Option<String>,
-) -> Result<(), String> {
+) -> Result<Option<String>, String> {
     let owner = instance_id.clone();
     crate::operations::run_sync(&owner, crate::operations::Kind::Mutation, || {
         mods_toggle_owned(instance_id, filename, r#type)
@@ -403,7 +403,7 @@ fn mods_toggle_owned(
     instance_id: String,
     filename: String,
     r#type: Option<String>,
-) -> Result<(), String> {
+) -> Result<Option<String>, String> {
     let dir = game_dir(&instance_id)?.join(subdir_for(r#type.as_deref().unwrap_or("mod")));
     let safe = safe_content_name(&filename)?;
     let src = dir.join(&safe);
@@ -411,13 +411,18 @@ fn mods_toggle_owned(
         return Err(format!("Not found: {safe}"));
     }
     if src.is_dir() {
-        return Ok(()); // folders can't be toggled
+        return Ok(None); // folders can't be toggled
     }
-    let dst = match safe.strip_suffix(".disabled") {
-        Some(base) => dir.join(base),
-        None => dir.join(format!("{safe}.disabled")),
+    let name = match safe.strip_suffix(".disabled") {
+        Some(base) => base.to_owned(),
+        None => format!("{safe}.disabled"),
     };
-    fs::rename(&src, &dst).map_err(|e| e.to_string())
+    let dst = dir.join(&name);
+    if dst.try_exists().map_err(|e| e.to_string())? {
+        return Err(format!("A file named {name} already exists."));
+    }
+    fs::rename(src, dst).map_err(|e| e.to_string())?;
+    Ok(Some(name))
 }
 
 #[tauri::command]

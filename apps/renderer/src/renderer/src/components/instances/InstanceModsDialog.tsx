@@ -1,5 +1,6 @@
 import { ModScannerPanel } from './ModScannerPanel'
-import { useState, useEffect, useCallback, useRef, type ChangeEvent } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState, useEffect, useCallback, useMemo, useRef, type ChangeEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { api, onExportProgress, pickModFiles, supportsFilePicker, type QuickPlayTarget } from '@/lib/api'
 import { compressImage } from '@/lib/image'
@@ -11,6 +12,7 @@ import { RowsSkeleton } from '@/components/ui/Skeleton'
 
 type ContentType = 'mod' | 'resourcepack' | 'shader' | 'datapack'
 type ContentEntry = {
+  rowId: string
   filename: string
   displayName: string
   type: ContentType
@@ -20,6 +22,7 @@ type ContentEntry = {
   dependencyInfoIncomplete?: boolean
   iconDataUrl?: string
 }
+type ContentCache = { rows: ContentEntry[]; records: NonNullable<Instance['mods']> }
 type WorldEntry = { name: string; lastModified: number; sizeKb: number }
 type ScreenshotEntry = { filename: string; sizeKb: number; timestamp: number; dataUrl: string | null }
 type ModUpdateEntry = {
@@ -101,7 +104,26 @@ export function InstanceModsDialog({ instance, open, onOpenChange, onUpdateAppli
     updates:      td.emptyUpdates,
   }
 
-  const [items, setItems]                = useState<ContentEntry[]>([])
+  const instanceId = instance?.id
+  const client = useQueryClient()
+  const contentKey = useMemo(() => ['instance-content', instanceId] as const, [instanceId])
+  const content = useQuery({
+    queryKey: contentKey,
+    enabled: open && !!instanceId,
+    staleTime: 0,
+    queryFn: async () => {
+      if (!instanceId) throw new Error('Instance is unavailable')
+      const [list, saved] = await Promise.all([api.mods.list(instanceId), api.instance.getById(instanceId)])
+      return {
+        rows: list.map(entry => ({ ...entry, rowId: entry.type + ':' + entry.filename })),
+        records: saved?.mods ?? [],
+      }
+    },
+  })
+  const load = useCallback(() => client.invalidateQueries({ queryKey: contentKey }), [client, contentKey])
+  function updateRows(update: (rows: ContentEntry[]) => ContentEntry[]) {
+    client.setQueryData<ContentCache>(contentKey, old => old && { ...old, rows: update(old.rows) })
+  }
   const [worlds, setWorlds]              = useState<WorldEntry[]>([])
   const [screenshots, setScreenshots]    = useState<ScreenshotEntry[]>([])
   const [modUpdates, setModUpdates]      = useState<ModUpdateEntry[]>([])
@@ -135,15 +157,15 @@ export function InstanceModsDialog({ instance, open, onOpenChange, onUpdateAppli
   const [verifyMsg, setVerifyMsg]        = useState<string | null>(null)
   const [verifyIssues, setVerifyIssues]  = useState(0)
 
+  const toggling = useRef(false)
+  const [toggleBusy, setToggleBusy] = useState(false)
+  const [toggleError, setToggleError] = useState('')
   const [disableReview, setDisableReview] = useState<ContentEntry[]>([])
 
-  const load = useCallback(async () => {
-    if (!instance) return
-    setLoading(true)
-    setError(null)
-    try {
-      const [list, saved] = await Promise.all([api.mods.list(instance.id), api.instance.getById(instance.id)])
-      const records = new Map((saved?.mods ?? []).filter(m => !m.contentType || m.contentType === 'mod')
+  const items = useMemo<ContentEntry[]>(() => {
+      if (!content.data) return []
+      const list = content.data.rows
+      const records = new Map(content.data.records.filter(m => !m.contentType || m.contentType === 'mod')
         .map(m => [m.fileName, m]))
       const parents = new Map<string, string[]>()
       let incomplete = false
@@ -156,18 +178,13 @@ export function InstanceModsDialog({ instance, open, onOpenChange, onUpdateAppli
           parents.set(id, names)
         }
       }
-      setItems(list.map(entry => {
+      return list.map(entry => {
         if (entry.type !== 'mod') return entry
         const record = records.get(entry.filename.replace(/\.disabled$/, ''))
         return { ...entry, requiredBy: parents.get(record?.projectId ?? '') ?? [],
           dependencyInfoIncomplete: incomplete || !record }
-      }))
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
-    } finally {
-      setLoading(false)
-    }
-  }, [instance])
+      })
+  }, [content.data])
 
   const loadWorlds = useCallback(async () => {
     if (!instance) return
@@ -254,12 +271,11 @@ export function InstanceModsDialog({ instance, open, onOpenChange, onUpdateAppli
 
   useEffect(() => {
     if (!open) return
-    setItems([]); setWorlds([]); setScreenshots([]); setModUpdates([]); setServers([]); setProfiles([])
+    setWorlds([]); setScreenshots([]); setModUpdates([]); setServers([]); setProfiles([])
     setProfilesError(null)
     setDisableReview([])
     setTab('all'); setError(null); setSelectedMods(new Set()); setLoadedTabs(new Set())
-    load()
-  }, [open, load])
+  }, [open, instanceId])
 
   useEffect(() => { setSelectedMods(new Set()); setModSearch?.('') }, [tab])
 
@@ -296,15 +312,37 @@ export function InstanceModsDialog({ instance, open, onOpenChange, onUpdateAppli
     updates:      updatesAvailable.length,
   }
 
-  async function handleToggle(entry: ContentEntry, reviewed = false) {
-    if (!reviewed && entry.enabled && entry.type === 'mod') { setDisableReview([entry]); return }
-    if (!instance) return
-    setBusy(prev => new Set([...prev, entry.filename]))
+  async function toggleEntries(entries: ContentEntry[]) {
+    if (!instanceId || toggling.current || !entries.length) return
+    toggling.current = true
+    setToggleBusy(true)
+    setToggleError('')
+    const renamed = new Map<string, string>()
+    let reconcile = client.isFetching({ queryKey: contentKey }) > 0
     try {
-      await api.mods.toggle(instance.id, entry.filename, entry.type)
-      await load()
-    } catch { /* ignore */ } finally {
-      setBusy(prev => { const n = new Set(prev); n.delete(entry.filename); return n })
+      await client.cancelQueries({ queryKey: contentKey })
+      for (const entry of entries) {
+        const filename = await api.mods.toggle(instanceId, entry.filename, entry.type)
+        if (filename) renamed.set(entry.type + ':' + entry.filename, filename)
+      }
+    } catch (e) {
+      setToggleError(e instanceof Error ? e.message : String(e))
+      reconcile = true
+    } finally {
+      reconcile ||= client.isFetching({ queryKey: contentKey }) > 0
+      await client.cancelQueries({ queryKey: contentKey })
+      updateRows(rows => rows.map(row => {
+        const filename = renamed.get(row.type + ':' + row.filename)
+        return filename ? { ...row, filename, enabled: !filename.endsWith('.disabled') } : row
+      }))
+      if (renamed.size) setLoadedTabs(prev => {
+        const next = new Set(prev)
+        next.delete('updates')
+        return next
+      })
+      if (reconcile) await load()
+      setToggleBusy(false)
+      toggling.current = false
     }
   }
 
@@ -313,7 +351,7 @@ export function InstanceModsDialog({ instance, open, onOpenChange, onUpdateAppli
     setBusy(prev => new Set([...prev, entry.filename]))
     try {
       await api.mods.delete(instance.id, entry.filename, entry.type)
-      setItems(prev => prev.filter(m => m.filename !== entry.filename))
+      updateRows(rows => rows.filter(row => row.rowId !== entry.rowId))
     } catch { /* ignore */ } finally {
       setBusy(prev => { const n = new Set(prev); n.delete(entry.filename); return n })
     }
@@ -427,24 +465,18 @@ export function InstanceModsDialog({ instance, open, onOpenChange, onUpdateAppli
 
   async function handleBulkToggle(enable: boolean) {
     if (!instance || selectedMods.size === 0) return
-    const targets = visible.filter(e => selectedMods.has(e.filename) && e.enabled !== enable && !e.filename.includes('/'))
+    const targets = visible.filter(e => selectedMods.has(e.rowId) && e.enabled !== enable && !e.filename.includes('/'))
     if (!enable && targets.some(e => e.type === 'mod')) { setDisableReview(targets); return }
-    setBusy(prev => new Set([...prev, ...targets.map(e => e.filename)]))
-    try {
-      for (const entry of targets) await api.mods.toggle(instance.id, entry.filename, entry.type)
-      await load()
-      setSelectedMods(new Set())
-    } catch { /* ignore */ }
-    finally { setBusy(prev => { const n = new Set(prev); targets.forEach(e => n.delete(e.filename)); return n }) }
+    await toggleEntries(targets)
   }
 
   async function handleBulkDelete() {
     if (!instance || selectedMods.size === 0) return
-    const targets = visible.filter(e => selectedMods.has(e.filename))
+    const targets = visible.filter(e => selectedMods.has(e.rowId))
     setBusy(prev => new Set([...prev, ...targets.map(e => e.filename)]))
     try {
       for (const entry of targets) await api.mods.delete(instance.id, entry.filename, entry.type)
-      setItems(prev => prev.filter(m => !selectedMods.has(m.filename)))
+      updateRows(rows => rows.filter(row => !selectedMods.has(row.rowId)))
       setSelectedMods(new Set())
     } catch { /* ignore */ }
     finally { setBusy(prev => { const n = new Set(prev); targets.forEach(e => n.delete(e.filename)); return n }) }
@@ -876,8 +908,7 @@ export function InstanceModsDialog({ instance, open, onOpenChange, onUpdateAppli
           <Button size="sm" variant="danger" onClick={async () => {
             const entries = disableReview
             setDisableReview([])
-            for (const entry of entries) await handleToggle(entry, true)
-            setSelectedMods(new Set())
+            await toggleEntries(entries)
           }}>{td.disable}</Button>
           <Button size="sm" variant="secondary" onClick={() => setDisableReview([])}>{td.cancel}</Button>
         </div>}
@@ -886,11 +917,11 @@ export function InstanceModsDialog({ instance, open, onOpenChange, onUpdateAppli
         {isContentTab && selectedMods.size > 0 && (
           <div className="detail-strip" style={{ background:'var(--accent-tint)', borderBottom:'1px solid var(--accent)' }}>
             <span style={{ fontSize:11, color:'var(--accent)', fontWeight:700, minWidth:70 }}>{td.selected(selectedMods.size)}</span>
-            <Button variant="outline" size="sm" onClick={() => handleBulkToggle(true)}  style={{ fontSize:11, padding:'2px 10px', background:'var(--surface-2)', color:'var(--grass)', border:'1px solid var(--grass)', fontWeight:600 }}>{td.enable}</Button>
-            <Button variant="danger"  size="sm" onClick={() => handleBulkToggle(false)} style={{ fontSize:11, padding:'2px 10px', background:'var(--surface-2)', color:'var(--gold)',  border:'1px solid var(--gold)',  fontWeight:600 }}>{td.disable}</Button>
-            <Button variant="danger"  size="sm" onClick={handleBulkDelete}              style={{ fontSize:11, padding:'2px 10px', background:'var(--surface-2)', color:'var(--lava)',  border:'1px solid var(--lava)',  fontWeight:600 }}>{td.delete}</Button>
+            <Button variant="outline" size="sm" disabled={toggleBusy} onClick={() => handleBulkToggle(true)}  style={{ fontSize:11, padding:'2px 10px', background:'var(--surface-2)', color:'var(--grass)', border:'1px solid var(--grass)', fontWeight:600 }}>{td.enable}</Button>
+            <Button variant="danger"  size="sm" disabled={toggleBusy} onClick={() => handleBulkToggle(false)} style={{ fontSize:11, padding:'2px 10px', background:'var(--surface-2)', color:'var(--gold)',  border:'1px solid var(--gold)',  fontWeight:600 }}>{td.disable}</Button>
+            <Button variant="danger"  size="sm" disabled={toggleBusy} onClick={handleBulkDelete}              style={{ fontSize:11, padding:'2px 10px', background:'var(--surface-2)', color:'var(--lava)',  border:'1px solid var(--lava)',  fontWeight:600 }}>{td.delete}</Button>
             <div style={{ flex:1 }} />
-            <Button variant="ghost" size="sm" onClick={() => setSelectedMods(new Set(visible.filter(e => !e.filename.includes('/')).map(e => e.filename)))} style={{ fontSize:10, color:'var(--ink-3)' }}>{td.selectAll}</Button>
+            <Button variant="ghost" size="sm" onClick={() => setSelectedMods(new Set(visible.filter(e => !e.filename.includes('/')).map(e => e.rowId)))} style={{ fontSize:10, color:'var(--ink-3)' }}>{td.selectAll}</Button>
             <Button variant="ghost" size="sm" onClick={() => setSelectedMods(new Set())} style={{ fontSize:10, color:'var(--ink-4)' }}>{td.clear}</Button>
           </div>
         )}
@@ -928,7 +959,8 @@ export function InstanceModsDialog({ instance, open, onOpenChange, onUpdateAppli
         )}
 
         <div className="detail-body" style={{ flex: 1, overflowY: 'auto', padding: tab === 'screenshots' ? 14 : '8px 0' }}>
-          {loading ? (
+          {isContentTab && (toggleError || content.error) && <p role="alert">{toggleError || String(content.error)}</p>}
+          {(isContentTab ? content.isLoading : loading) ? (
             <RowsSkeleton rows={7} />
           ) : error ? (
             <div style={{ padding: '20px 16px', color: 'var(--lava)', fontSize: 12 }}>{error}</div>
@@ -1002,19 +1034,19 @@ export function InstanceModsDialog({ instance, open, onOpenChange, onUpdateAppli
             <EmptyMsg msg={EMPTY_MSG[tab]} sub={td.emptyContentSub} />
           ) : visible.map(entry => (
             <ContentRow
-              key={entry.filename}
+              key={entry.rowId}
               entry={entry}
-              isBusy={busy.has(entry.filename)}
-              selected={selectedMods.has(entry.filename)}
+              isBusy={toggleBusy || busy.has(entry.filename)}
+              selected={selectedMods.has(entry.rowId)}
               onSelect={() =>
                 setSelectedMods(prev => {
                   const next = new Set(prev)
-                  if (next.has(entry.filename)) next.delete(entry.filename)
-                  else next.add(entry.filename)
+                  if (next.has(entry.rowId)) next.delete(entry.rowId)
+                  else next.add(entry.rowId)
                   return next
                 })
               }
-              onToggle={() => handleToggle(entry)}
+              onToggle={() => entry.enabled && entry.type === 'mod' ? setDisableReview([entry]) : void toggleEntries([entry])}
               onDelete={() => handleDelete(entry)}
             />
           ))}
