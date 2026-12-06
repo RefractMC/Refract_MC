@@ -1009,3 +1009,7 @@ empty directories. The UI offers no automatic file mutations.
 ### Personal instance templates
 
 Personal instance templates store independent copies of selected game options, resource packs and servers in `instance-templates/<uuid>`. New instances may apply one template alongside a launcher preset. Worlds and launcher commands are excluded. Launcher reset removes stored templates.
+### Prism and MultiMC folder imports
+
+Prism and MultiMC folder discovery previews the selected Minecraft and loader versions, additional component versions and local patch filenames. The direct folder picker opens this preview before import or link. Archive imports retain their format-specific flow.
+Individual content update locks are stored as Modrinth project IDs in the optional instance.json field `modUpdateLocks`. The native batch updater checks those locks before staging downloads. Locks apply to individual content updates, independently of managed modpack replacement.

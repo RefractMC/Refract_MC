@@ -12,6 +12,8 @@ use std::path::{Path, PathBuf};
 pub struct ExternalInstance {
     source: String,
     source_name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    component_preview: Option<ComponentPreview>,
     name: String,
     minecraft_version: String,
     mod_loader: Option<String>,
@@ -101,6 +103,72 @@ fn detect_mmc_loader(components: &[Value]) -> (Option<String>, Option<String>) {
     (None, None)
 }
 
+#[derive(Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+struct ComponentPreview {
+    selected: Vec<String>,
+    unhandled: Vec<String>,
+    local_patches: Vec<String>,
+    patches_unreadable: bool,
+}
+
+fn component_preview(folder: &Path, components: &[Value]) -> ComponentPreview {
+    let mut preview = ComponentPreview::default();
+    let mut selected_loader = false;
+    let mut selected_game = false;
+    for component in components {
+        let uid = component["uid"].as_str().unwrap_or("?");
+        let version = component["version"].as_str();
+        let label = match version {
+            Some(version) => format!("{uid} {version}"),
+            None => uid.to_string(),
+        };
+        let selected = if uid == "net.minecraft" && !selected_game {
+            selected_game = true;
+            version.is_some()
+        } else if !selected_loader
+            && detect_mmc_loader(std::slice::from_ref(component))
+                .0
+                .is_some()
+        {
+            selected_loader = true;
+            version.is_some()
+        } else {
+            false
+        };
+        if selected {
+            preview.selected.push(label);
+        } else {
+            preview.unhandled.push(label);
+        }
+    }
+    let patches = folder.join("patches");
+    match fs::symlink_metadata(&patches) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Ok(meta) if meta.is_dir() && !crate::fs_safety::is_link(&meta) => {
+            match fs::read_dir(patches) {
+                Ok(entries) => {
+                    for entry in entries {
+                        match entry {
+                            Ok(e) => {
+                                let name = e.file_name().to_string_lossy().into_owned();
+                                if name.ends_with(".json") {
+                                    preview.local_patches.push(name);
+                                }
+                            }
+                            Err(_) => preview.patches_unreadable = true,
+                        }
+                    }
+                }
+                Err(_) => preview.patches_unreadable = true,
+            }
+        }
+        _ => preview.patches_unreadable = true,
+    }
+    preview.local_patches.sort();
+    preview
+}
+
 fn parse_mmc_instance(
     instance_dir: &Path,
     source: &str,
@@ -139,6 +207,7 @@ fn parse_mmc_instance(
         minecraft_version: mc,
         mod_loader,
         mod_loader_version,
+        component_preview: Some(component_preview(instance_dir, components)),
         instance_dir: instance_dir.to_string_lossy().to_string(),
         game_dir: game_dir.to_string_lossy().to_string(),
     })
@@ -189,6 +258,7 @@ fn parse_modrinth_instance(instance_dir: &Path) -> Option<ExternalInstance> {
             .get("loader_version")
             .and_then(Value::as_str)
             .map(str::to_string),
+        component_preview: None,
         instance_dir: instance_dir.to_string_lossy().to_string(),
         game_dir: instance_dir.to_string_lossy().to_string(),
     })
@@ -258,6 +328,7 @@ fn parse_atlauncher_instance(instance_dir: &Path) -> Option<ExternalInstance> {
             .get("version")
             .and_then(Value::as_str)
             .map(str::to_string),
+        component_preview: None,
         instance_dir: instance_dir.to_string_lossy().to_string(),
         game_dir: instance_dir
             .join(".minecraft")
@@ -339,6 +410,7 @@ fn parse_curseforge_instance(instance_dir: &Path) -> Option<ExternalInstance> {
         minecraft_version: mc.into(),
         mod_loader: cf_loader_name(loader.get("type").and_then(Value::as_i64), loader_name),
         mod_loader_version: cf_loader_version(loader_name),
+        component_preview: None,
         instance_dir: instance_dir.to_string_lossy().to_string(),
         game_dir: instance_dir.to_string_lossy().to_string(),
     })
@@ -402,6 +474,7 @@ fn parse_gdlauncher_instance(instance_dir: &Path) -> Option<ExternalInstance> {
             .get("version")
             .and_then(Value::as_str)
             .map(str::to_string),
+        component_preview: None,
         instance_dir: instance_dir.to_string_lossy().to_string(),
         game_dir: instance_dir
             .join(".minecraft")
@@ -540,11 +613,45 @@ fn import_external_instance_owned(ext: ExternalInstance) -> Result<Value, String
 }
 
 #[tauri::command]
-pub fn import_multimc_instance(instance_folder: String) -> Result<Value, String> {
+pub fn preview_multimc_instance(instance_folder: String) -> Result<ExternalInstance, String> {
     let folder = PathBuf::from(instance_folder);
-    let ext = parse_mmc_instance(&folder, "multimc", "MultiMC / Prism").ok_or_else(|| {
+    parse_mmc_instance(&folder, "multimc", "MultiMC / Prism").ok_or_else(|| {
         "Not a valid MultiMC/Prism instance folder (missing instance.cfg or mmc-pack.json)"
             .to_string()
-    })?;
-    import_external_instance(ext)
+    })
+}
+
+#[tauri::command]
+pub fn import_multimc_instance(instance_folder: String) -> Result<Value, String> {
+    import_external_instance(preview_multimc_instance(instance_folder)?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn preview_lists_selected_versions_extra_loaders_and_patches() {
+        let root = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+        fs::create_dir_all(root.join("patches")).unwrap();
+        fs::write(root.join("patches/net.minecraft.json"), "{}").unwrap();
+        let components = json!([
+            {"uid":"net.minecraft","version":"1.21"},
+            {"uid":"net.fabricmc.fabric-loader","version":"0.16"},
+            {"uid":"net.minecraftforge","version":"51"},
+            {"uid":"custom.component","version":"2"}
+        ]);
+        let preview = component_preview(&root, components.as_array().unwrap());
+        assert_eq!(
+            preview.selected,
+            ["net.minecraft 1.21", "net.fabricmc.fabric-loader 0.16"]
+        );
+        assert_eq!(
+            preview.unhandled,
+            ["net.minecraftforge 51", "custom.component 2"]
+        );
+        assert_eq!(preview.local_patches, ["net.minecraft.json"]);
+        assert!(!preview.patches_unreadable);
+        fs::remove_dir_all(root).unwrap();
+    }
 }

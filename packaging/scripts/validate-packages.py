@@ -78,6 +78,7 @@ def validate(texts: dict[str, str]) -> str:
     for field, expected in (
         ("version", version),
         ("docsUrl", f"{BASE}/releases/tag/v{version}"),
+        ("iconUrl", f"https://cdn.jsdelivr.net/gh/RefractMC/Refract_MC@v{version}/apps/tauri/src-tauri/icons/icon.png"),
         ("releaseNotes", f"{BASE}/releases/tag/v{version}"),
     ):
         elements = metadata.findall(f"n:{field}", namespace)

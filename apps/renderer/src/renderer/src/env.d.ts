@@ -17,6 +17,7 @@ export interface NativeOperation {
 export interface ExternalInstance {
   source: 'prism' | 'multimc' | 'modrinth' | 'atlauncher' | 'curseforge' | 'gdlauncher'
   sourceName: string
+  componentPreview?: { selected: string[]; unhandled: string[]; localPatches: string[]; patchesUnreadable: boolean }
   name: string
   minecraftVersion: string
   modLoader?: string
@@ -243,6 +244,7 @@ declare global {
         snapshots:      (instanceId: string) => Promise<import('@/lib/api').InstanceSnapshot[]>
         restoreSnapshot:(instanceId: string, snapshotId: string) => Promise<import('@refract/core').Instance>
         deleteSnapshot: (instanceId: string, snapshotId: string) => Promise<void>
+        previewMultiMc: () => Promise<ExternalInstance | null>
         importMultiMc:  () => Promise<import('@refract/core').Instance | null>
         scanExternal:   () => Promise<ExternalInstance[]>
         scanExternalFolder: () => Promise<ExternalInstance[]>
@@ -294,7 +296,8 @@ declare global {
         uninstall: (instanceId: string, projectId: string) => Promise<void>
         gameVersions: () => Promise<import('@refract/core').ModrinthGameVersion[]>
         contentInstall: (instanceId: string, projectId: string, projectName: string, contentType: string, versionId?: string) => Promise<void>
-        checkModUpdates: (instanceId: string, force?: boolean) => Promise<Array<{ filename: string; projectId: string; latestVersionId: string; latestVersionName: string; latestFilename: string; downloadUrl: string; latestSha512: string; latestSha1?: string; hasUpdate: boolean; contentType: string }>>
+        setUpdateLock: (instanceId: string, projectId: string, locked: boolean) => Promise<void>
+        checkModUpdates: (instanceId: string, force?: boolean) => Promise<Array<{ filename: string; projectId: string; latestVersionId: string; latestVersionName: string; latestFilename: string; downloadUrl: string; latestSha512: string; latestSha1?: string; hasUpdate: boolean; updateLocked: boolean; contentType: string }>>
         applyModUpdates: (instanceId: string, updates: Array<{ filename: string; projectId: string; downloadUrl: string; newFilename: string; latestVersionId: string; latestVersionName: string; sha512: string; sha1?: string; contentType?: string }>) => Promise<Array<{ filename: string; success: boolean; error?: string }>>
       }
       modpack: {

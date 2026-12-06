@@ -397,6 +397,7 @@ function createBrowserApi(): RefractAPI {
       snapshots:     async () => [],
       restoreSnapshot: async () => { throw new Error('Snapshot restore requires the desktop app.') },
       deleteSnapshot: async () => undefined,
+      previewMultiMc: async () => { throw new Error('MultiMC import requires the desktop app.') },
       importMultiMc:  async () => { throw new Error('MultiMC import requires the desktop app.') },
       scanExternal:   async () => [],
       scanExternalFolder: async () => [],
@@ -473,6 +474,7 @@ function createBrowserApi(): RefractAPI {
         return fetchGameVersions()
       },
       contentInstall: async () => { throw new Error('Content install requires the desktop app.') },
+      setUpdateLock: async () => { throw new Error('Mod updates require the desktop app.') },
       checkModUpdates: async () => [],
       applyModUpdates: async () => [],
     },
@@ -1043,6 +1045,10 @@ function createTauriApi(): RefractAPI {
         const p = await dialogOpen({ directory: true, multiple: false })
         return typeof p === 'string' ? p : null
       }) as RefractAPI['instance']['browseFolder'],
+      previewMultiMc: (async () => {
+        const p = await dialogOpen({ directory: true, multiple: false })
+        return typeof p === 'string' ? await tinvoke('preview_multimc_instance', { instanceFolder: p }) : null
+      }) as RefractAPI['instance']['previewMultiMc'],
       importMultiMc: (async () => {
         const p = await dialogOpen({ directory: true, multiple: false, title: 'Select MultiMC / Prism Instance Folder' })
         return typeof p === 'string' ? await tinvoke('import_multimc_instance', { instanceFolder: p }) : null
@@ -1237,6 +1243,7 @@ function createTauriApi(): RefractAPI {
         }
         await tinvoke('install_content_file', { instanceId, url: file.url, fileName: file.filename, contentType, mod, sha512: file.hashes?.sha512, sha1: file.hashes?.sha1 })
       }) as RefractAPI['modrinth']['contentInstall'],
+      setUpdateLock: (instanceId, projectId, locked) => tinvoke('set_mod_update_lock', { instanceId, projectId, locked }) as Promise<void>,
       checkModUpdates: ((instanceId: string, force?: boolean) => tinvoke('check_mod_updates', { instanceId, force })) as RefractAPI['modrinth']['checkModUpdates'],
       applyModUpdates: ((instanceId, updates) =>
         tinvoke('apply_mod_updates', { instanceId, updates })) as RefractAPI['modrinth']['applyModUpdates'],
