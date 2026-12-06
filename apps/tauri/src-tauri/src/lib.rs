@@ -168,6 +168,7 @@ pub fn run() {
             external::scan_external_folder,
             external::link_external_instance,
             external::import_external_instance,
+            external::preview_multimc_instance,
             external::import_multimc_instance,
             auth::auth_microsoft_begin,
             auth::auth_microsoft_complete,
