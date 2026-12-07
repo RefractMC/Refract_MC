@@ -82,8 +82,8 @@ export interface FtbVersion {
 /** Pick the best icon URL for a modpack card (prefer the square artwork). */
 export function ftbIconUrl(pack: Pick<FtbModpack, 'art'>): string | null {
   const art = pack.art ?? []
-  const square = art.find(a => a.type === 'square')
-  const logo = art.find(a => a.type === 'logo')
+  const square = art.find((a) => a.type === 'square')
+  const logo = art.find((a) => a.type === 'logo')
   return (square ?? logo ?? art[0])?.url ?? null
 }
 
@@ -93,12 +93,13 @@ export function ftbTargets(targets: FtbTarget[] | undefined): {
   modLoader?: 'forge' | 'fabric' | 'neoforge' | 'quilt'
   modLoaderVersion?: string
 } {
-  const game = targets?.find(t => t.type === 'game' || t.name === 'minecraft')
-  const loader = targets?.find(t => t.type === 'modloader')
+  const game = targets?.find((t) => t.type === 'game' || t.name === 'minecraft')
+  const loader = targets?.find((t) => t.type === 'modloader')
   const name = loader?.name?.toLowerCase()
-  const modLoader = name && ['forge', 'fabric', 'neoforge', 'quilt'].includes(name)
-    ? (name as 'forge' | 'fabric' | 'neoforge' | 'quilt')
-    : undefined
+  const modLoader =
+    name && ['forge', 'fabric', 'neoforge', 'quilt'].includes(name)
+      ? (name as 'forge' | 'fabric' | 'neoforge' | 'quilt')
+      : undefined
   return { minecraft: game?.version, modLoader, modLoaderVersion: loader?.version }
 }
 
@@ -111,7 +112,8 @@ async function ftbJson<T>(path: string): Promise<T> {
 /** A list endpoint returns just an array of pack ids. */
 async function ftbIds(path: string): Promise<number[]> {
   const body = await ftbJson<{ packs?: number[]; status?: string; message?: string }>(path)
-  if (body.status && body.status !== 'success') throw new Error(body.message ?? 'FTB request failed')
+  if (body.status && body.status !== 'success')
+    throw new Error(body.message ?? 'FTB request failed')
   return body.packs ?? []
 }
 
@@ -128,12 +130,15 @@ export async function getFtbVersion(id: number, versionId: number): Promise<FtbV
  * Search modpacks (or list popular ones when no query). The API returns ids only,
  * so we fetch each pack's detail concurrently and drop any that fail.
  */
-export async function searchFtbModpacks(query: string | undefined, limit = 20): Promise<FtbModpack[]> {
+export async function searchFtbModpacks(
+  query: string | undefined,
+  limit = 20
+): Promise<FtbModpack[]> {
   const ids = query?.trim()
     ? await ftbIds(`/modpack/search/${limit}?term=${encodeURIComponent(query.trim())}`)
     : await ftbIds(`/modpack/popular/installs/${limit}`)
   const settled = await Promise.allSettled(ids.slice(0, limit).map(getFtbModpack))
   return settled
     .filter((r): r is PromiseFulfilledResult<FtbModpack> => r.status === 'fulfilled')
-    .map(r => r.value)
+    .map((r) => r.value)
 }

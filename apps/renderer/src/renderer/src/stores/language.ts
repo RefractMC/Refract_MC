@@ -17,8 +17,9 @@ interface LanguageStore {
 }
 
 export function detectSystemLanguage(languages?: readonly string[]): Lang {
-  const candidates = languages
-    ?? (typeof navigator === 'undefined'
+  const candidates =
+    languages ??
+    (typeof navigator === 'undefined'
       ? []
       : navigator.languages?.length
         ? navigator.languages
@@ -54,11 +55,18 @@ function applyResolvedLanguage(lang: Lang): void {
 
 function refreshSystemLanguage(): void {
   const request = ++systemLanguageRequest
-  void api.system.localeTags().then((languages) => {
-    const state = useLanguageStore.getState()
-    if (request !== systemLanguageRequest || effectivePreference(state.languagePreference) !== 'system') return
-    applyResolvedLanguage(detectSystemLanguage(languages.length ? languages : undefined))
-  }).catch(() => {})
+  void api.system
+    .localeTags()
+    .then((languages) => {
+      const state = useLanguageStore.getState()
+      if (
+        request !== systemLanguageRequest ||
+        effectivePreference(state.languagePreference) !== 'system'
+      )
+        return
+      applyResolvedLanguage(detectSystemLanguage(languages.length ? languages : undefined))
+    })
+    .catch(() => {})
 }
 
 function installLanguageListener(): void {
@@ -97,7 +105,8 @@ export const useLanguageStore = create<LanguageStore>()(
           applyDocumentLanguage(lang)
           return { lang }
         })
-        if (effectivePreference(useLanguageStore.getState().languagePreference) === 'system') refreshSystemLanguage()
+        if (effectivePreference(useLanguageStore.getState().languagePreference) === 'system')
+          refreshSystemLanguage()
       },
     }),
     {

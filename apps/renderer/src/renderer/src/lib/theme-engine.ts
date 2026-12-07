@@ -31,8 +31,7 @@ class ThemeEngine {
   // Over an opaque native window, a see-through page would expose the webview's
   // blank canvas instead of the desktop.
   private applyWindowTransparency(theme: ThemeDefinition): void {
-    const seeThrough =
-      api.window.transparencyActive() && colorAlpha(theme.colors['bg-base']) < 1
+    const seeThrough = api.window.transparencyActive() && colorAlpha(theme.colors['bg-base']) < 1
     document.documentElement.dataset.windowTransparent = seeThrough ? 'true' : 'false'
     const blur = seeThrough && theme.windowBlur === true && api.window.blurAvailable()
     const dark = isDarkColor(theme.colors['bg-base'])
@@ -81,17 +80,17 @@ class ThemeEngine {
     }
 
     // Extra derived/optional mappings
-    if (c['bg-base'])    root.style.setProperty('--sb', c['sb'] ?? c['bg-base'])
+    if (c['bg-base']) root.style.setProperty('--sb', c['sb'] ?? c['bg-base'])
     // Reduced transparency needs solid versions of colors that may carry alpha.
-    if (c['bg-base'])    root.style.setProperty('--bg-opaque', opaqueColor(c['bg-base']))
+    if (c['bg-base']) root.style.setProperty('--bg-opaque', opaqueColor(c['bg-base']))
     if (c['bg-surface']) root.style.setProperty('--surface-opaque', opaqueColor(c['bg-surface']))
     root.style.setProperty('--border-r', 'transparent')
     root.style.setProperty('--border-2', 'transparent')
     root.style.setProperty('--line', 'transparent')
     root.style.setProperty('--sb-line', 'transparent')
     if (c['text-muted']) root.style.setProperty('--ink-4', c['ink-4'] ?? c['text-muted'])
-    if (c['checker-1'])  root.style.setProperty('--checker-1', c['checker-1'])
-    if (c['checker-2'])  root.style.setProperty('--checker-2', c['checker-2'])
+    if (c['checker-1']) root.style.setProperty('--checker-1', c['checker-1'])
+    if (c['checker-2']) root.style.setProperty('--checker-2', c['checker-2'])
 
     const accent = c.accent
     if (accent) {

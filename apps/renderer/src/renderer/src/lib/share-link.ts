@@ -27,7 +27,11 @@ function safeKey(value: string | null): string {
 }
 
 function modrinthKind(value: string): ModrinthProjectType | undefined {
-  return value === 'mod' || value === 'modpack' || value === 'resourcepack' || value === 'shader' || value === 'datapack'
+  return value === 'mod' ||
+    value === 'modpack' ||
+    value === 'resourcepack' ||
+    value === 'shader' ||
+    value === 'datapack'
     ? value
     : undefined
 }
@@ -64,14 +68,24 @@ function parseRefractUrl(url: URL): ShareReference {
   const nestedUrl = url.searchParams.get('url')
   if (nestedUrl) {
     let parsed: URL
-    try { parsed = new URL(nestedUrl) } catch { throw new Error('The embedded project URL is invalid.') }
+    try {
+      parsed = new URL(nestedUrl)
+    } catch {
+      throw new Error('The embedded project URL is invalid.')
+    }
     if (parsed.protocol !== 'https:') throw new Error('Embedded project URLs must use HTTPS.')
     return parseWebUrl(parsed)
   }
 
   const parts = url.pathname.split('/').filter(Boolean)
-  const providerValue = (url.searchParams.get('source') ?? url.searchParams.get('provider') ?? parts[0] ?? '').toLowerCase()
-  const provider = providerValue === 'modrinth' || providerValue === 'curseforge' ? providerValue : undefined
+  const providerValue = (
+    url.searchParams.get('source') ??
+    url.searchParams.get('provider') ??
+    parts[0] ??
+    ''
+  ).toLowerCase()
+  const provider =
+    providerValue === 'modrinth' || providerValue === 'curseforge' ? providerValue : undefined
   if (!provider) throw new Error('The Refract link has an unsupported project source.')
 
   const rawKind = (url.searchParams.get('type') ?? parts[1] ?? '').toLowerCase()
@@ -92,7 +106,11 @@ export function parseShareInput(raw: string): ShareReference {
   if (SAFE_KEY.test(input)) return { key: input }
 
   let url: URL
-  try { url = new URL(input) } catch { throw new Error('Enter a valid project URL or project slug.') }
+  try {
+    url = new URL(input)
+  } catch {
+    throw new Error('Enter a valid project URL or project slug.')
+  }
 
   if (url.username || url.password || url.port) throw new Error('This URL format is not supported.')
   if (url.protocol === 'refract:') return parseRefractUrl(url)
@@ -100,7 +118,9 @@ export function parseShareInput(raw: string): ShareReference {
   return parseWebUrl(url)
 }
 
-function normalizeModrinthProject(detail: Awaited<ReturnType<typeof getModrinthProject>>): ModrinthProject {
+function normalizeModrinthProject(
+  detail: Awaited<ReturnType<typeof getModrinthProject>>
+): ModrinthProject {
   return {
     project_id: detail.id,
     slug: detail.slug,
@@ -124,7 +144,11 @@ async function resolveModrinth(reference: ShareReference): Promise<ResolvedShare
   if (reference.kind && detail.project_type !== reference.kind) {
     throw new Error(`This project is a ${detail.project_type}, not a ${reference.kind}.`)
   }
-  return { provider: 'modrinth', kind: detail.project_type, project: normalizeModrinthProject(detail) }
+  return {
+    provider: 'modrinth',
+    kind: detail.project_type,
+    project: normalizeModrinthProject(detail),
+  }
 }
 
 async function resolveCurseForge(reference: ShareReference): Promise<ResolvedShareTarget> {
@@ -141,10 +165,13 @@ async function resolveCurseForge(reference: ShareReference): Promise<ResolvedSha
     return { provider: 'curseforge', kind: reference.kind, project }
   }
 
-  const result = reference.kind === 'modpack'
-    ? await api.curseforge.searchModpacks(reference.key, undefined, 20, 0)
-    : await api.curseforge.searchMods(reference.key, undefined, undefined, 20, 0)
-  const project = result.data.find(item => item.slug.toLowerCase() === reference.key.toLowerCase())
+  const result =
+    reference.kind === 'modpack'
+      ? await api.curseforge.searchModpacks(reference.key, undefined, 20, 0)
+      : await api.curseforge.searchMods(reference.key, undefined, undefined, 20, 0)
+  const project = result.data.find(
+    (item) => item.slug.toLowerCase() === reference.key.toLowerCase()
+  )
   if (!project) throw new Error('CurseForge project not found. Check the slug and your API key.')
   return { provider: 'curseforge', kind: reference.kind, project }
 }
@@ -158,7 +185,11 @@ export async function resolveShareInput(raw: string): Promise<ResolvedShareTarge
     return await resolveModrinth(reference)
   } catch {
     for (const kind of ['modpack', 'mod'] as const) {
-      try { return await resolveCurseForge({ ...reference, provider: 'curseforge', kind }) } catch { /* try the next source */ }
+      try {
+        return await resolveCurseForge({ ...reference, provider: 'curseforge', kind })
+      } catch {
+        /* try the next source */
+      }
     }
     throw new Error('No Modrinth or CurseForge project matched that slug or ID.')
   }

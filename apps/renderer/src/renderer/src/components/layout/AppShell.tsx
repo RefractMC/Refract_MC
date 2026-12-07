@@ -21,17 +21,32 @@ const RESIZE_HANDLES: Array<{ direction: ResizeDirection; style: React.CSSProper
   { direction: 'South', style: { bottom: 0, left: 6, right: 6, height: 6, cursor: 'ns-resize' } },
   { direction: 'West', style: { top: 6, bottom: 6, left: 0, width: 6, cursor: 'ew-resize' } },
   { direction: 'East', style: { top: 6, bottom: 6, right: 0, width: 6, cursor: 'ew-resize' } },
-  { direction: 'NorthWest', style: { top: 0, left: 0, width: 10, height: 10, cursor: 'nwse-resize' } },
-  { direction: 'NorthEast', style: { top: 0, right: 0, width: 10, height: 10, cursor: 'nesw-resize' } },
-  { direction: 'SouthWest', style: { bottom: 0, left: 0, width: 10, height: 10, cursor: 'nesw-resize' } },
-  { direction: 'SouthEast', style: { bottom: 0, right: 0, width: 10, height: 10, cursor: 'nwse-resize' } },
+  {
+    direction: 'NorthWest',
+    style: { top: 0, left: 0, width: 10, height: 10, cursor: 'nwse-resize' },
+  },
+  {
+    direction: 'NorthEast',
+    style: { top: 0, right: 0, width: 10, height: 10, cursor: 'nesw-resize' },
+  },
+  {
+    direction: 'SouthWest',
+    style: { bottom: 0, left: 0, width: 10, height: 10, cursor: 'nesw-resize' },
+  },
+  {
+    direction: 'SouthEast',
+    style: { bottom: 0, right: 0, width: 10, height: 10, cursor: 'nwse-resize' },
+  },
 ]
 
 function WindowResizeHandles() {
   const [isMaximized, setIsMaximized] = useState(false)
 
   useEffect(() => {
-    api.window.isMaximized().then(setIsMaximized).catch(() => {})
+    api.window
+      .isMaximized()
+      .then(setIsMaximized)
+      .catch(() => {})
     return api.window.onMaximizedChange(setIsMaximized)
   }, [])
 
@@ -74,7 +89,9 @@ function MigrationNotice120({ onDismiss }: { onDismiss: () => void }) {
     >
       <Info size={17} color="var(--diamond)" aria-hidden="true" />
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: 12, fontWeight: 750, color: 'var(--ink)' }}>{t.migration.title}</div>
+        <div style={{ fontSize: 12, fontWeight: 750, color: 'var(--ink)' }}>
+          {t.migration.title}
+        </div>
         <div style={{ marginTop: 2, fontSize: 12, lineHeight: 1.45, color: 'var(--ink-3)' }}>
           {t.migration.body}
         </div>
@@ -129,12 +146,15 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false
-    api.config.get()
+    api.config
+      .get()
       .then((cfg) => {
         if (!cancelled && cfg.migrationNotice120Shown !== true) setShowMigrationNotice(true)
       })
       .catch(() => {})
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   function dismissMigrationNotice() {
@@ -142,17 +162,20 @@ export function AppShell({ children }: { children: ReactNode }) {
     api.config.set('migrationNotice120Shown', true).catch(() => {})
   }
   return (
-    <div className="launcher-root" style={{
-      height: '100dvh',
-      display: 'grid',
-      gridTemplateColumns: 'var(--sidebar-width) 1fr',
-      gridTemplateRows: 'var(--titlebar-height) 1fr',
-      overflow: 'hidden',
-      transition: 'grid-template-columns 220ms cubic-bezier(.4,0,.2,1)',
-      background: 'transparent',
-      position: 'relative',
-      zIndex: 1,
-    }}>
+    <div
+      className="launcher-root"
+      style={{
+        height: '100dvh',
+        display: 'grid',
+        gridTemplateColumns: 'var(--sidebar-width) 1fr',
+        gridTemplateRows: 'var(--titlebar-height) 1fr',
+        overflow: 'hidden',
+        transition: 'grid-template-columns 220ms cubic-bezier(.4,0,.2,1)',
+        background: 'transparent',
+        position: 'relative',
+        zIndex: 1,
+      }}
+    >
       {supportsWindowResizeDragging && <WindowResizeHandles />}
       <InstallFromLinkDialog />
       <SocialInviteDialog />
@@ -170,11 +193,23 @@ export function AppShell({ children }: { children: ReactNode }) {
       />
       <TitleBar />
       <Sidebar />
-      <div style={{ gridRow:'2/3', gridColumn:'2/3', display:'flex', flexDirection:'column', minHeight:0, minWidth:0, overflow:'hidden', background:'transparent', position:'relative' }}>
+      <div
+        style={{
+          gridRow: '2/3',
+          gridColumn: '2/3',
+          display: 'flex',
+          flexDirection: 'column',
+          minHeight: 0,
+          minWidth: 0,
+          overflow: 'hidden',
+          background: 'transparent',
+          position: 'relative',
+        }}
+      >
         {showMigrationNotice && <MigrationNotice120 onDismiss={dismissMigrationNotice} />}
-          <WindowNotice />
-          <AppUpdateNotice />
-          <StorageNotice />
+        <WindowNotice />
+        <AppUpdateNotice />
+        <StorageNotice />
         <RecoveryNotice />
         <div
           key={pathname}
@@ -185,7 +220,15 @@ export function AppShell({ children }: { children: ReactNode }) {
           // scrollable) instead of the viewport.
           // No z-index here: it would make this a stacking context, trapping
           // position:fixed modals rendered by routes below the sidebar (z 4).
-          style={{ flex:1, minHeight:0, overflowY:'auto', overflowX:'hidden', padding: showMigrationNotice ? '16px 28px 28px' : '24px 28px 28px', position:'relative', animation:'page-enter 160ms ease-out backwards' }}
+          style={{
+            flex: 1,
+            minHeight: 0,
+            overflowY: 'auto',
+            overflowX: 'hidden',
+            padding: showMigrationNotice ? '16px 28px 28px' : '24px 28px 28px',
+            position: 'relative',
+            animation: 'page-enter 160ms ease-out backwards',
+          }}
         >
           {children}
         </div>

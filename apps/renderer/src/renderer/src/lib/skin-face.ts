@@ -59,7 +59,8 @@ function writeCache(key: string, dataUrl: string): void {
 export function clearSkinFaceCache(uuid?: string): void {
   const uuidPart = uuid ? normalizedUuid(uuid) : null
   for (const key of Array.from(memoryCache.keys())) {
-    if (key.startsWith(CACHE_PREFIX) && (!uuidPart || key.includes(`.${uuidPart}.`))) memoryCache.delete(key)
+    if (key.startsWith(CACHE_PREFIX) && (!uuidPart || key.includes(`.${uuidPart}.`)))
+      memoryCache.delete(key)
   }
 
   if (!canUseStorage()) return
@@ -67,9 +68,10 @@ export function clearSkinFaceCache(uuid?: string): void {
     const keys: string[] = []
     for (let i = 0; i < window.localStorage.length; i += 1) {
       const key = window.localStorage.key(i)
-      if (key?.startsWith(CACHE_PREFIX) && (!uuidPart || key.includes(`.${uuidPart}.`))) keys.push(key)
+      if (key?.startsWith(CACHE_PREFIX) && (!uuidPart || key.includes(`.${uuidPart}.`)))
+        keys.push(key)
     }
-    keys.forEach(key => window.localStorage.removeItem(key))
+    keys.forEach((key) => window.localStorage.removeItem(key))
   } catch {
     // Ignore storage enumeration failures.
   }
@@ -122,7 +124,11 @@ export async function skinFaceDataUrl(skinUrl: string, size = 64): Promise<strin
   })
 }
 
-export async function loadSkinFaceDataUrl(uuid: string, size: number, fetchSkinTextureUrl: SkinFetch): Promise<string | null> {
+export async function loadSkinFaceDataUrl(
+  uuid: string,
+  size: number,
+  fetchSkinTextureUrl: SkinFetch
+): Promise<string | null> {
   const key = cacheKey(uuid, size)
   const cached = readCache(key)
   if (cached) return cached
@@ -149,10 +155,16 @@ export async function loadSkinFaceDataUrl(uuid: string, size: number, fetchSkinT
   return request
 }
 
-export async function primeSkinFaceCacheFromSkinUrl(uuid: string, skinUrl: string, sizes = DEFAULT_CACHE_SIZES): Promise<void> {
-  await Promise.all(sizes.map(async (size) => {
-    const face = await skinFaceDataUrl(skinUrl, size)
-    if (face) writeCache(cacheKey(uuid, size), face)
-  }))
+export async function primeSkinFaceCacheFromSkinUrl(
+  uuid: string,
+  skinUrl: string,
+  sizes = DEFAULT_CACHE_SIZES
+): Promise<void> {
+  await Promise.all(
+    sizes.map(async (size) => {
+      const face = await skinFaceDataUrl(skinUrl, size)
+      if (face) writeCache(cacheKey(uuid, size), face)
+    })
+  )
   notifySkinFaceRefresh(uuid)
 }

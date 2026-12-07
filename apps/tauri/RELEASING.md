@@ -49,9 +49,9 @@ builds unsigned otherwise, so nothing breaks while accounts are pending.
    account name and the regional endpoint (e.g. `https://eus.codesigning.azure.net`).
 2. Complete **identity validation** (individual or organization) inside the
    Trusted Signing resource, then create a **certificate profile** of type
-   *Public Trust*. Note the profile name.
+   _Public Trust_. Note the profile name.
 3. Create an **app registration** (Entra ID → App registrations) with a client
-   secret, and grant it the *Trusted Signing Certificate Profile Signer* role
+   secret, and grant it the _Trusted Signing Certificate Profile Signer_ role
    on the Trusted Signing account (IAM → Add role assignment).
 4. Add repository secrets:
    - `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` — from the app registration

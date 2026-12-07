@@ -99,18 +99,18 @@ TypeScript formatting follows `.prettierrc`: no semicolons, single quotes, two-s
 
 Use this map to find the authoritative area before editing:
 
-| Change | Start here | Also inspect |
-| --- | --- | --- |
-| Page or visible UI | `apps/renderer/src/renderer/src/routes` or `components` | Locale JSON, shared UI, theme tokens, API facade |
-| Native feature | Relevant Rust module | `lib.rs`, `api.ts`, `env.d.ts`, capabilities |
-| Instance schema | Core `Instance` type | Rust instance storage, create/edit UI, imports, modpacks |
-| Install or launch | `mc_install.rs` or `launch.rs` | Downloader, Java, loaders, Library UI, events, logs |
-| Content provider | Browse/content routes | Core types, `content.rs`, `mods.rs`, `modpack.rs`, API-key behavior |
-| Setting | `config.rs` | `env.d.ts`, Settings UI, browser fallback, migration behavior |
-| Native event | Emitting Rust module | `api.ts`, `env.d.ts`, component cleanup |
-| Translation | `locales/*.json` | `i18n/index.ts`, language store, Settings selector |
-| Release artifact | `.github/workflows/release-tauri.yml` | Tauri config, updater manifest, README links, AUR workflow |
-| External URL | Caller plus URL validator | `links.rs`, CSP, sanitization, user intent |
+| Change             | Start here                                              | Also inspect                                                        |
+| ------------------ | ------------------------------------------------------- | ------------------------------------------------------------------- |
+| Page or visible UI | `apps/renderer/src/renderer/src/routes` or `components` | Locale JSON, shared UI, theme tokens, API facade                    |
+| Native feature     | Relevant Rust module                                    | `lib.rs`, `api.ts`, `env.d.ts`, capabilities                        |
+| Instance schema    | Core `Instance` type                                    | Rust instance storage, create/edit UI, imports, modpacks            |
+| Install or launch  | `mc_install.rs` or `launch.rs`                          | Downloader, Java, loaders, Library UI, events, logs                 |
+| Content provider   | Browse/content routes                                   | Core types, `content.rs`, `mods.rs`, `modpack.rs`, API-key behavior |
+| Setting            | `config.rs`                                             | `env.d.ts`, Settings UI, browser fallback, migration behavior       |
+| Native event       | Emitting Rust module                                    | `api.ts`, `env.d.ts`, component cleanup                             |
+| Translation        | `locales/*.json`                                        | `i18n/index.ts`, language store, Settings selector                  |
+| Release artifact   | `.github/workflows/release-tauri.yml`                   | Tauri config, updater manifest, README links, AUR workflow          |
+| External URL       | Caller plus URL validator                               | `links.rs`, CSP, sanitization, user intent                          |
 
 ## Commands
 

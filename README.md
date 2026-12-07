@@ -88,7 +88,7 @@ themes, Discord Rich Presence, and Java Edition license verification.
 
 ```sh
 curl -fsSL https://refractmc.net/install.sh | sh
-````
+```
 
 The Linux script is powered by [mget](https://github.com/modrexio/mget).
 
@@ -118,8 +118,8 @@ The Linux script is powered by [mget](https://github.com/modrexio/mget).
 | Linux — Debian/Ubuntu | [Download `.deb`](https://github.com/RefractMC/Refract_MC/releases/latest/download/Refract-Linux-amd64.deb)            |
 | Linux — Fedora        | [Download `.rpm`](https://github.com/RefractMC/Refract_MC/releases/latest/download/Refract-Linux-x86_64.rpm)           |
 | Linux — Arch/AUR      | [`yay -S refract-launcher-bin`](https://aur.archlinux.org/packages/refract-launcher-bin)                               |
-| Linux - Nix          | `nix run github:RefractMC/Refract_MC`                                                                                  |
-| Other packages         | [View the latest release](https://github.com/RefractMC/Refract_MC/releases/latest)                                     |
+| Linux - Nix           | `nix run github:RefractMC/Refract_MC`                                                                                  |
+| Other packages        | [View the latest release](https://github.com/RefractMC/Refract_MC/releases/latest)                                     |
 
 ### Package manager status
 
@@ -133,7 +133,6 @@ slug; see [`docs/REPOLOGY.md`](docs/REPOLOGY.md).
 An MSIX package is available through a certificate-gated manual release workflow
 once Windows package signing is configured. Until then, use the existing NSIS
 Windows installer above.
-
 
 > [!NOTE]
 > macOS builds are currently unsigned. On first launch, right-click Refract,
@@ -157,10 +156,10 @@ platform integration.
 
 ### Requirements
 
-* [Node.js](https://nodejs.org/) 24 LTS, matching CI
-* [pnpm](https://pnpm.io/) 11, matching CI
-* [Rust](https://www.rust-lang.org/tools/install) stable
-* The [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your operating system
+- [Node.js](https://nodejs.org/) 24 LTS, matching CI
+- [pnpm](https://pnpm.io/) 11, matching CI
+- [Rust](https://www.rust-lang.org/tools/install) stable
+- The [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your operating system
 
 Windows packaging also requires WebView2 and the Microsoft C++ build tools.
 
@@ -196,12 +195,12 @@ project conventions, and pull request guidelines.
 <details>
 <summary><strong>Repository layout</strong></summary>
 
-* `apps/renderer` contains the shared React renderer.
-* `apps/tauri` contains the Tauri shell and Rust backend.
-* `packages/core` contains shared launcher logic.
-* `packages/plugin-api` contains the public plugin API.
-* `locales` contains translation files.
-* `docs` contains project documentation.
+- `apps/renderer` contains the shared React renderer.
+- `apps/tauri` contains the Tauri shell and Rust backend.
+- `packages/core` contains shared launcher logic.
+- `packages/plugin-api` contains the public plugin API.
+- `locales` contains translation files.
+- `docs` contains project documentation.
 
 </details>
 
@@ -238,10 +237,10 @@ To improve an existing language or add a new one, follow the
 
 ## Community and support
 
-* Report reproducible bugs through [GitHub Issues](https://github.com/RefractMC/Refract_MC/issues).
-* Join the [Refract Discord](https://discord.gg/tE8s5VaWmS) for community help and project discussion.
-* Read the [security policy](SECURITY.md) before reporting a vulnerability.
-* Review the [contribution guide](CONTRIBUTING.md) before opening a pull request.
+- Report reproducible bugs through [GitHub Issues](https://github.com/RefractMC/Refract_MC/issues).
+- Join the [Refract Discord](https://discord.gg/tE8s5VaWmS) for community help and project discussion.
+- Read the [security policy](SECURITY.md) before reporting a vulnerability.
+- Review the [contribution guide](CONTRIBUTING.md) before opening a pull request.
 
 <p align="left">
   <a href="https://discord.gg/tE8s5VaWmS">

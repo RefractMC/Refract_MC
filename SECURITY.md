@@ -75,10 +75,10 @@ zero unignored vulnerabilities and three unmaintained
 dependency warnings. These warnings remain visible in CI and have no compatible
 patched version listed in the advisory database:
 
-| Dependency | Resolved upstream owner | Follow-up |
-| --- | --- | --- |
+| Dependency                      | Resolved upstream owner        | Follow-up                                                                                       |
+| ------------------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------- |
 | `bincode 1.3.3`, `paste 1.0.15` | Stronghold / stronghold_engine | Evaluate supported Stronghold maintenance updates without changing vault compatibility blindly. |
-| `proc-macro-error 1.0.4` | GTK3 / glib macros | Follow the same Tauri/Wry backend transition as the glib exception. |
+| `proc-macro-error 1.0.4`        | GTK3 / glib macros             | Follow the same Tauri/Wry backend transition as the glib exception.                             |
 
 The updater now resolves to Rust 2.13.2 alongside Tauri 2.12.1 and tauri-utils 2.10.1.
 Its urlpattern 0.6.0 dependency removes the five previously reported unmaintained

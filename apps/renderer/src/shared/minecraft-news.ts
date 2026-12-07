@@ -51,7 +51,9 @@ function decodeHtml(value: string): string {
 }
 
 function stripTags(value: string): string {
-  return decodeHtml(value.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim()
+  return decodeHtml(value.replace(/<[^>]+>/g, ' '))
+    .replace(/\s+/g, ' ')
+    .trim()
 }
 
 function absolutizeUrl(url: string): string {
@@ -63,7 +65,11 @@ function absolutizeUrl(url: string): string {
 function isOfficialArticleUrl(value: string): boolean {
   try {
     const url = new URL(value)
-    return url.protocol === 'https:' && url.hostname === 'www.minecraft.net' && url.pathname.startsWith('/en-us/article')
+    return (
+      url.protocol === 'https:' &&
+      url.hostname === 'www.minecraft.net' &&
+      url.pathname.startsWith('/en-us/article')
+    )
   } catch {
     return false
   }
@@ -98,11 +104,14 @@ function firstMatch(value: string, patterns: RegExp[]): string | null {
 export function parseMinecraftNewsHtml(html: string): MinecraftNewsItem[] {
   const items: MinecraftNewsItem[] = []
   const seen = new Set<string>()
-  const cardRe = /<div\b[^>]*class="[^"]*\bMC_tiledHeroA_card\b[^"]*"[^>]*>(?<body>[\s\S]*?)<\/div>\s*<\/div>/gi
+  const cardRe =
+    /<div\b[^>]*class="[^"]*\bMC_tiledHeroA_card\b[^"]*"[^>]*>(?<body>[\s\S]*?)<\/div>\s*<\/div>/gi
   const titleRe = /<h2\b[^>]*class="[^"]*\bMC_Heading_3\b[^"]*"[^>]*>([\s\S]*?)<\/h2>/i
-  const summaryRe = /<div\b[^>]*class="[^"]*\bMC_tiledHeroA_blurb\b[^"]*"[^>]*>[\s\S]*?<p\b[^>]*>([\s\S]*?)<\/p>[\s\S]*?<\/div>/i
+  const summaryRe =
+    /<div\b[^>]*class="[^"]*\bMC_tiledHeroA_blurb\b[^"]*"[^>]*>[\s\S]*?<p\b[^>]*>([\s\S]*?)<\/p>[\s\S]*?<\/div>/i
   const imageRe = /<img\b[^>]*src="([^"]+)"[^>]*alt="([^"]*)"/i
-  const linkRe = /<a\b[^>]*href="([^"]+)"[^>]*>(?:\s*<span>)?[\s\S]*?(?:Discover more|Brave the unknown|Explore more|Learn more)[\s\S]*?<\/a>/i
+  const linkRe =
+    /<a\b[^>]*href="([^"]+)"[^>]*>(?:\s*<span>)?[\s\S]*?(?:Discover more|Brave the unknown|Explore more|Learn more)[\s\S]*?<\/a>/i
 
   for (const match of html.matchAll(cardRe)) {
     const body = match.groups?.body ?? ''
@@ -137,7 +146,8 @@ function parseMinecraftNewsSearch(data: MinecraftSearchResponse): MinecraftNewsI
   const seen = new Set<string>()
 
   for (const result of data.result?.results ?? []) {
-    if (!result.title || !result.url || !isOfficialArticleUrl(result.url) || seen.has(result.url)) continue
+    if (!result.title || !result.url || !isOfficialArticleUrl(result.url) || seen.has(result.url))
+      continue
     seen.add(result.url)
 
     items.push({
