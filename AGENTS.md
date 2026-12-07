@@ -93,7 +93,7 @@ For security-sensitive behavior, inspect `SECURITY.md`, `secrets.rs`, `auth.rs`,
 - Keep lockfile changes only when dependency resolution changed.
 - Use ordinary hyphens in project documentation, not em dashes.
 
-TypeScript formatting follows `.prettierrc`: no semicolons, single quotes, two-space indentation, ES5 trailing commas, and a 100-character print width.
+Formatting follows `.oxfmtrc.json` (oxfmt): no semicolons, single quotes, two-space indentation, ES5 trailing commas, and a 100-character print width.
 
 ## Change routing
 
@@ -135,7 +135,7 @@ cargo test
 
 Use `pnpm --filter @refract/tauri-poc build` when packaging behavior is in scope. Do not run signed builds, create tags, publish releases, upload assets, push AUR changes, or post Discord announcements unless the user explicitly requests the external action.
 
-Do not run `pnpm format` for a small change unless broad formatting is intended; it writes across the repository.
+`pnpm format` formats the repository with oxfmt. `pnpm format:check` and `pnpm lint` (oxlint, warnings fail) must pass; CI and the pre-commit hook installed by `pnpm install` enforce both. Disable an intended lint warning on its line with `// oxlint-disable-next-line <rule> -- <reason>`. Generated and tool-owned files are excluded in `.oxfmtrc.json`.
 
 ## Verification expectations
 
