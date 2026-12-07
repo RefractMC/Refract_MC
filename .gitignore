@@ -7,7 +7,6 @@ node_modules
 .pnpm-store
 dist
 out
-.eslintcache
 *.log
 .env
 .claude/*
