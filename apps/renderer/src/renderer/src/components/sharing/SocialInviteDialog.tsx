@@ -1,7 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { useNavigate } from '@tanstack/react-router'
 import { Link2, Server, Users, X } from '@/components/ui/Icon'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import type { Instance } from '@refract/core'
 import { Button } from '@/components/ui/Button'
 import { useT } from '@/i18n'
@@ -59,6 +59,9 @@ export function SocialInviteDialog() {
     }
   }
 
+  // Deep links arrive through a listener registered once, so read the current language at call time.
+  const onInviteLink = useEffectEvent(receive)
+
   useEffect(() => {
     let unlisten: (() => void) | undefined
     let cancelled = false
@@ -66,7 +69,7 @@ export function SocialInviteDialog() {
       const url = urls.find((candidate) => candidate.startsWith('refract://join/'))
       if (!url || handledInviteLinks.has(url)) return
       handledInviteLinks.add(url)
-      receive(url)
+      onInviteLink(url)
     }
     void import('@tauri-apps/plugin-deep-link')
       .then(async ({ getCurrent, onOpenUrl }) => {
@@ -82,7 +85,6 @@ export function SocialInviteDialog() {
       cancelled = true
       unlisten?.()
     }
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- subscribe once; re-subscribing could drop native events
   }, [])
 
   async function accept() {

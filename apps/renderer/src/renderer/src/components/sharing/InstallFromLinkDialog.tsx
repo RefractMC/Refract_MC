@@ -1,7 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { useNavigate } from '@tanstack/react-router'
 import { Link2, X } from '@/components/ui/Icon'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { useT } from '@/i18n'
 import {
@@ -45,8 +45,10 @@ export function InstallFromLinkDialog() {
     if (value) void resolve(value)
   }
 
-  // oxlint-disable-next-line react-hooks/exhaustive-deps -- subscribe once; re-subscribing could drop native events
-  useEffect(() => onOpenInstallFromLink(receive), [])
+  // Links arrive through listeners registered once, so read the current language at call time.
+  const onInstallLink = useEffectEvent(receive)
+
+  useEffect(() => onOpenInstallFromLink((value) => onInstallLink(value)), [])
 
   useEffect(() => {
     let unlisten: (() => void) | undefined
@@ -56,7 +58,7 @@ export function InstallFromLinkDialog() {
       const url = urls.find((candidate) => candidate.startsWith('refract://install/'))
       if (!url || handledDeepLinks.has(url)) return
       handledDeepLinks.add(url)
-      receive(url)
+      onInstallLink(url)
     }
 
     void import('@tauri-apps/plugin-deep-link')
@@ -74,7 +76,6 @@ export function InstallFromLinkDialog() {
       cancelled = true
       unlisten?.()
     }
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- subscribe once; re-subscribing could drop native events
   }, [])
 
   function continueToInstall() {

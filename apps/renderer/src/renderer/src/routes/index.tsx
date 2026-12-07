@@ -4,7 +4,7 @@ import { safeLogDocument } from '@/lib/log-safety'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { useActivity, useRecordActivity } from '@/hooks/use-activity'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useEffectEvent, useRef } from 'react'
 import type React from 'react'
 import type { Instance, JavaInstallation, MinecraftVersion } from '@refract/core'
 import { localDateKey } from '@refract/core'
@@ -2002,23 +2002,25 @@ function Library() {
     }
   }
 
-  useEffect(() => {
-    const join = (target: SocialJoinTarget) => {
-      const instance = instances.find((candidate) => candidate.id === target.instanceId)
-      if (!instance) {
-        setLaunchToast(t.social.instanceMissing)
-        window.setTimeout(() => setLaunchToast(null), 4000)
-        return
-      }
-      void handleLaunch(instance, {
-        quickPlay: { kind: 'server', address: target.invite.address },
-      })
+  // Joins arrive through a listener, so read the current sign-in and launch state at call time.
+  const joinSocialTarget = useEffectEvent((target: SocialJoinTarget) => {
+    const instance = instances.find((candidate) => candidate.id === target.instanceId)
+    if (!instance) {
+      setLaunchToast(t.social.instanceMissing)
+      window.setTimeout(() => setLaunchToast(null), 4000)
+      return
     }
-    const unsubscribe = onSocialJoin(join)
+    void handleLaunch(instance, {
+      quickPlay: { kind: 'server', address: target.invite.address },
+    })
+  })
+
+  // Re-run when instances load so a join that arrived earlier finds its instance.
+  useEffect(() => {
+    const unsubscribe = onSocialJoin((target) => joinSocialTarget(target))
     const pending = consumeSocialJoin()
-    if (pending) join(pending)
+    if (pending) joinSocialTarget(pending)
     return unsubscribe
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- re-subscribe only when instances change
   }, [instances])
   // Show Java auto-download progress, but only while a launch is in flight
   // (the same channel also fires for manual downloads in Settings).
