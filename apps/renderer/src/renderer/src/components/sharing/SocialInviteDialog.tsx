@@ -82,6 +82,7 @@ export function SocialInviteDialog() {
       cancelled = true
       unlisten?.()
     }
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- subscribe once; re-subscribing could drop native events
   }, [])
 
   async function accept() {
