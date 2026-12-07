@@ -181,3 +181,11 @@ The lockfile now uses libsodium-sys-stable 1.24.6 and a single ZIP 9.9.0 for
 runtime and build dependencies. This removes ZIP 8 and its three CI exceptions.
 Updating plist to 1.10.5 resolves quick-xml to 0.42.0 and retires both XML
 exceptions. The two Stronghold findings still present are documented above.
+
+## JavaScript lint and format tooling - 2026-12-07
+
+ESLint and Prettier were replaced by oxlint and oxfmt, removing 220 packages from
+the development graph. The overrides for `brace-expansion`, `cross-spawn` 7,
+`flat-cache`, `js-yaml` and `minimatch` only applied to ESLint's dependency tree and
+no longer matched any package, so they were removed. The other overrides remain.
+Both the full `pnpm audit` and `pnpm audit --prod` report no known vulnerabilities.
