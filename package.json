@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "pnpm --filter @refract/tauri-poc dev",
     "build": "pnpm --filter @refract/tauri-poc build",
-    "lint": "eslint apps/renderer/src/renderer apps/renderer/tests apps/tauri/*.ts packages --ext .ts,.tsx",
+    "lint": "oxlint --deny-warnings",
     "check:contracts": "node scripts/check-contracts.mjs",
     "i18n:help": "lexmit help",
     "i18n:status": "lexmit status",
@@ -20,16 +20,14 @@
     "i18n:verify-staged": "lexmit verify --staged",
     "i18n:presentation-check": "lexmit presentation --check",
     "i18n:presentation-write": "lexmit presentation --write",
-    "format": "prettier --write ."
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "prepare": "node scripts/install-hooks.mjs"
   },
   "devDependencies": {
     "@shulha/lexmit": "0.3.0",
-    "@typescript-eslint/eslint-plugin": "^8.74.0",
-    "@typescript-eslint/parser": "^8.74.0",
-    "eslint": "^8.57.0",
-    "eslint-plugin-react": "^7.34.0",
-    "eslint-plugin-react-hooks": "^7.1.1",
-    "prettier": "^3.10.1",
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.96.0",
     "typescript": "^5.9.3"
   }
 }

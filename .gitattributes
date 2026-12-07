@@ -5,3 +5,5 @@ locales/*.json text eol=lf
 /README.md text eol=lf
 translation-contributors.generated.json text eol=lf
 assets/i18n/status/**/*.svg text eol=lf
+# Git runs hooks with sh, which fails on CRLF line endings.
+.githooks/* text eol=lf

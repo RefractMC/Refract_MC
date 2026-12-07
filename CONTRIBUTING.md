@@ -58,12 +58,19 @@ Signed Tauri builds require `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVA
 Run the checks that match your change.
 
 ```bash
+pnpm format:check
+pnpm lint
 pnpm --filter @refract/renderer typecheck
 pnpm --filter @refract/renderer test
 pnpm check:contracts
 pnpm --filter @refract/tauri-poc build:real
 pnpm audit --prod
 ```
+
+`pnpm install` sets up a pre-commit hook that checks staged files with oxfmt and
+oxlint. Run `pnpm format` to fix formatting. Lint warnings fail the check. If a
+warning is intended, disable it on that line with a short reason:
+`// oxlint-disable-next-line <rule> -- <reason>`.
 
 For Rust changes:
 
@@ -90,6 +97,7 @@ selected jobs and any skips. Changes to the routing rules, unclassified paths,
 and diffs that CI can't verify run the full suite. Manual and scheduled runs
 also run the full suite.
 
+Any file that oxfmt formats runs the repository-wide formatting check.
 Renderer source changes run renderer checks and build the affected packages.
 Rust changes run native tests and rebuild the packages that use that code.
 Locale changes run Lexmit and the renderer build. English locale changes also

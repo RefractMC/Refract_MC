@@ -14,7 +14,9 @@ PLATFORM_MATRIX = {
 }
 PLATFORMS = tuple(PLATFORM_MATRIX)
 RENDERER_CHECKS = {"lint", "typecheck", "renderer-tests", "renderer-build", "contracts"}
-STATIC_CHECKS = RENDERER_CHECKS | {"rustfmt", "metadata", "aur", "msix"}
+STATIC_CHECKS = RENDERER_CHECKS | {"format", "rustfmt", "metadata", "aur", "msix"}
+# oxfmt checks the whole repository, so any file type it formats selects the check.
+FORMATTED = (".ts", ".tsx", ".js", ".mjs", ".cjs", ".json", ".md", ".yml", ".yaml", ".css", ".html")
 JOBS = ("changelog", "translations", "static", "native", "nix", "bundles", "dependency-review")
 DOCS = {
     "AGENTS.md",
@@ -74,6 +76,8 @@ def plan_for_paths(paths, event, base="", reason=""):
         return full(reason)
 
     for path in paths:
+        if path.endswith(FORMATTED):
+            static.add("format")
         if path in DOCS or path.startswith(".github/ISSUE_TEMPLATE/"):
             continue
         if path.startswith(".github/") and path not in CHANGELOG_INPUTS:
@@ -96,7 +100,9 @@ def plan_for_paths(paths, event, base="", reason=""):
             static.update(RENDERER_CHECKS | {"metadata"})
             native.update(PLATFORMS)
             bundles.update(PLATFORMS)
-        elif path in {".eslintrc.cjs", ".prettierrc"}:
+        elif path in {".oxlintrc.json", ".oxfmtrc.json"}:
+            static.update(("lint", "format"))
+        elif path.startswith(".githooks/") or path == "scripts/install-hooks.mjs":
             static.add("lint")
         elif path.startswith("apps/renderer/tests/") or path == "apps/renderer/tsconfig.test.json":
             static.update(("lint", "renderer-tests"))
@@ -105,7 +111,7 @@ def plan_for_paths(paths, event, base="", reason=""):
             static.update(RENDERER_CHECKS)
             bundles.update(PLATFORMS)
         elif path == "scripts/check-contracts.mjs":
-            static.add("contracts")
+            static.update(("contracts", "lint"))
         elif path.startswith(NATIVE_ROOT):
             relative = path.removeprefix(NATIVE_ROOT)
             affected = PLATFORM_CONFIGS.get(relative, PLATFORMS)
@@ -150,7 +156,7 @@ def plan_for_paths(paths, event, base="", reason=""):
     return {
         "jobs": [job for job in JOBS if job in checks],
         "static": sorted(static),
-        "javascript": bool(static & RENDERER_CHECKS),
+        "javascript": bool(static & (RENDERER_CHECKS | {"format"})),
         "native": [PLATFORM_MATRIX[platform] for platform in PLATFORMS if platform in native],
         "bundles": [platform for platform in PLATFORMS if platform in bundles],
         "base": base,
