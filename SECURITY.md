@@ -75,10 +75,10 @@ zero unignored vulnerabilities and three unmaintained
 dependency warnings. These warnings remain visible in CI and have no compatible
 patched version listed in the advisory database:
 
-| Dependency | Resolved upstream owner | Follow-up |
-| --- | --- | --- |
+| Dependency                      | Resolved upstream owner        | Follow-up                                                                                       |
+| ------------------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------- |
 | `bincode 1.3.3`, `paste 1.0.15` | Stronghold / stronghold_engine | Evaluate supported Stronghold maintenance updates without changing vault compatibility blindly. |
-| `proc-macro-error 1.0.4` | GTK3 / glib macros | Follow the same Tauri/Wry backend transition as the glib exception. |
+| `proc-macro-error 1.0.4`        | GTK3 / glib macros             | Follow the same Tauri/Wry backend transition as the glib exception.                             |
 
 The updater now resolves to Rust 2.13.2 alongside Tauri 2.12.1 and tauri-utils 2.10.1.
 Its urlpattern 0.6.0 dependency removes the five previously reported unmaintained
@@ -181,3 +181,11 @@ The lockfile now uses libsodium-sys-stable 1.24.6 and a single ZIP 9.9.0 for
 runtime and build dependencies. This removes ZIP 8 and its three CI exceptions.
 Updating plist to 1.10.5 resolves quick-xml to 0.42.0 and retires both XML
 exceptions. The two Stronghold findings still present are documented above.
+
+## JavaScript lint and format tooling - 2026-12-07
+
+ESLint and Prettier were replaced by oxlint and oxfmt, removing 220 packages from
+the development graph. The overrides for `brace-expansion`, `cross-spawn` 7,
+`flat-cache`, `js-yaml` and `minimatch` only applied to ESLint's dependency tree and
+no longer matched any package, so they were removed. The other overrides remain.
+Both the full `pnpm audit` and `pnpm audit --prod` report no known vulnerabilities.

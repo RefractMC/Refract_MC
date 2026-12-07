@@ -51,7 +51,10 @@ function targetValue(stored: unknown): TargetValue {
 }
 
 const placeholders = (text: string) =>
-  [...text.matchAll(/\{\{(\w+)\}\}/g)].map((match) => match[1]).sort().join()
+  [...text.matchAll(/\{\{(\w+)\}\}/g)]
+    .map((match) => match[1])
+    .sort()
+    .join()
 
 // lexmit also reads {name} as a placeholder, but only {{name}} is filled in here, so a pending
 // translation lexmit accepts could still show a literal {name}. Such a string shows English.

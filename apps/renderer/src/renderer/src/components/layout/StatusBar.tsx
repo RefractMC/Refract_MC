@@ -13,7 +13,10 @@ export function StatusBar() {
     const off = () => setOnline(false)
     window.addEventListener('online', on)
     window.addEventListener('offline', off)
-    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off) }
+    return () => {
+      window.removeEventListener('online', on)
+      window.removeEventListener('offline', off)
+    }
   }, [])
 
   // Real renderer heap usage, refreshed periodically (Chromium-only API).
@@ -29,27 +32,37 @@ export function StatusBar() {
 
   // Highest Java runtime actually available (detected + managed).
   useEffect(() => {
-    api.mc.java()
-      .then(list => { const top = list.map(j => j.version).sort((a, b) => b - a)[0]; if (top) setJava(top) })
+    api.mc
+      .java()
+      .then((list) => {
+        const top = list.map((j) => j.version).sort((a, b) => b - a)[0]
+        if (top) setJava(top)
+      })
       .catch(() => {})
   }, [])
 
   return (
-    <footer className="launcher-statusbar" style={{
-      height: 'var(--statusbar-height)',
-      background: 'color-mix(in srgb, var(--sb) 88%, transparent)',
-      display: 'flex', alignItems: 'center',
-      padding: '0 14px',
-      gap: 14,
-      fontFamily: 'var(--font-mono)',
-      fontSize: 12,
-      color: 'var(--ink-4)',
-      letterSpacing: '.01em',
-      userSelect: 'none',
-      flexShrink: 0,
-    }}>
+    <footer
+      className="launcher-statusbar"
+      style={{
+        height: 'var(--statusbar-height)',
+        background: 'color-mix(in srgb, var(--sb) 88%, transparent)',
+        display: 'flex',
+        alignItems: 'center',
+        padding: '0 14px',
+        gap: 14,
+        fontFamily: 'var(--font-mono)',
+        fontSize: 12,
+        color: 'var(--ink-4)',
+        letterSpacing: '.01em',
+        userSelect: 'none',
+        flexShrink: 0,
+      }}
+    >
       <Dot color={online ? 'var(--grass)' : 'var(--ink-4)'} />
-      <span style={{ color: 'var(--ink-3)' }}>{online ? t.statusbar.online : t.statusbar.offline}</span>
+      <span style={{ color: 'var(--ink-3)' }}>
+        {online ? t.statusbar.online : t.statusbar.offline}
+      </span>
 
       {java != null && (
         <>

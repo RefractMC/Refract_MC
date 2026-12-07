@@ -27,6 +27,7 @@ function MinecraftNewsPage() {
     } finally {
       setLoading(false)
     }
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- stable callback so news loads once on mount
   }, [])
 
   useEffect(() => {
@@ -47,12 +48,12 @@ function MinecraftNewsPage() {
         <div>
           <div className="library-kicker">{t.news.kicker}</div>
           <h1 className="library-title">{t.news.title}</h1>
-          <div className="library-subtitle">
-            {t.news.subtitle}
-          </div>
+          <div className="library-subtitle">{t.news.subtitle}</div>
         </div>
         <button
-          onClick={() => { void load() }}
+          onClick={() => {
+            void load()
+          }}
           disabled={loading}
           style={{
             display: 'inline-flex',
@@ -73,24 +74,50 @@ function MinecraftNewsPage() {
       </div>
 
       {error && (
-        <div className="launcher-panel" style={{ padding: '12px 14px', marginBottom: 14, color: 'var(--gold)' }}>
+        <div
+          className="launcher-panel"
+          style={{ padding: '12px 14px', marginBottom: 14, color: 'var(--gold)' }}
+        >
           {error}
         </div>
       )}
 
       {loading && items.length === 0 ? (
-        <div className="launcher-panel" style={{ padding: '32px 18px', textAlign: 'center', color: 'var(--ink-4)' }}>
+        <div
+          className="launcher-panel"
+          style={{ padding: '32px 18px', textAlign: 'center', color: 'var(--ink-4)' }}
+        >
           {t.news.loading}
         </div>
       ) : items.length === 0 ? (
-        <div className="launcher-panel" style={{ padding: '32px 18px', textAlign: 'center', color: 'var(--ink-4)' }}>
+        <div
+          className="launcher-panel"
+          style={{ padding: '32px 18px', textAlign: 'center', color: 'var(--ink-4)' }}
+        >
           {t.news.empty}
         </div>
       ) : (
-        <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))' }}>
-          {items.map(item => (
-            <article key={item.url} className="launcher-panel" style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-              <div style={{ aspectRatio: '16 / 9', background: 'var(--bg-2)', borderBottom: '1px solid var(--line)', overflow: 'hidden' }}>
+        <div
+          style={{
+            display: 'grid',
+            gap: 14,
+            gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+          }}
+        >
+          {items.map((item) => (
+            <article
+              key={item.url}
+              className="launcher-panel"
+              style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column' }}
+            >
+              <div
+                style={{
+                  aspectRatio: '16 / 9',
+                  background: 'var(--bg-2)',
+                  borderBottom: '1px solid var(--line)',
+                  overflow: 'hidden',
+                }}
+              >
                 {item.imageUrl ? (
                   <img
                     src={item.imageUrl}
@@ -99,15 +126,34 @@ function MinecraftNewsPage() {
                     style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                   />
                 ) : (
-                  <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--ink-4)' }}>
+                  <div
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: 'var(--ink-4)',
+                    }}
+                  >
                     <Newspaper size={28} />
                   </div>
                 )}
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '12px 14px 14px', flex: 1 }}>
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 10,
+                  padding: '12px 14px 14px',
+                  flex: 1,
+                }}
+              >
                 <div>
-                  <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink)', lineHeight: 1.35 }}>
+                  <div
+                    style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink)', lineHeight: 1.35 }}
+                  >
                     {item.title}
                   </div>
                   {item.publishedAt && (
@@ -121,10 +167,20 @@ function MinecraftNewsPage() {
                   {item.summary}
                 </div>
 
-                <div style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                <div
+                  style={{
+                    marginTop: 'auto',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 10,
+                  }}
+                >
                   <button
                     type="button"
-                    onClick={() => { void openArticle(item.url) }}
+                    onClick={() => {
+                      void openArticle(item.url)
+                    }}
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',

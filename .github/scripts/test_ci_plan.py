@@ -12,14 +12,16 @@ from ci_plan import JOBS, PLATFORMS, plan_for_event, plan_for_paths, summary_row
 class PathTests(unittest.TestCase):
     def test_docs_skip_builds(self):
         plan = plan_for_paths(["CONTRIBUTING.md", ".changes/launcher.md"], "pull_request")
-        self.assertEqual(plan["jobs"], ["changelog"])
+        self.assertEqual(plan["jobs"], ["changelog", "static"])
+        self.assertEqual(plan["static"], ["format"])
 
     def test_lexmit_outputs_do_not_trigger_builds(self):
         plan = plan_for_paths(
             ["README.md", "assets/i18n/status/ru.svg", "translation-contributors.generated.json"],
             "push",
         )
-        self.assertEqual(plan["jobs"], ["translations"])
+        self.assertEqual(plan["jobs"], ["translations", "static"])
+        self.assertEqual(plan["static"], ["format"])
 
     def test_english_also_changes_native_input(self):
         locale = plan_for_paths(["locales/de.json"], "pull_request")
@@ -35,7 +37,17 @@ class PathTests(unittest.TestCase):
         self.assertIn("renderer-build", source["static"])
         self.assertIn("nix", source["jobs"])
         self.assertEqual(tests["jobs"], ["static"])
-        self.assertEqual(tests["static"], ["lint", "renderer-tests"])
+        self.assertEqual(tests["static"], ["format", "lint", "renderer-tests"])
+
+    def test_formatted_files_select_the_format_check(self):
+        docs = plan_for_paths(["README.md"], "pull_request")
+        configs = plan_for_paths([".oxlintrc.json", ".oxfmtrc.json"], "pull_request")
+        rust = plan_for_paths(["apps/tauri/src-tauri/src/auth.rs"], "pull_request")
+        self.assertEqual(docs["static"], ["format"])
+        self.assertTrue(docs["javascript"])
+        self.assertEqual(configs["jobs"], ["static"])
+        self.assertEqual(configs["static"], ["format", "lint"])
+        self.assertNotIn("format", rust["static"])
 
     def test_native_source_runs_the_nix_sandbox(self):
         plan = plan_for_paths(["apps/tauri/src-tauri/src/auth.rs"], "pull_request")

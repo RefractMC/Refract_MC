@@ -11,7 +11,7 @@ const STEP_LABELS: Record<string, string> = {
   'Installing Fabric loader': 'stepInstallingFabric',
   'Installing Quilt loader': 'stepInstallingQuilt',
   'Installing loader libraries': 'stepInstallingLoaderLibs',
-  'Done': 'stepDone',
+  Done: 'stepDone',
   'Downloading Forge installer': 'stepDownloadingForgeInstaller',
   'Extracting Forge installer': 'stepExtractingForgeInstaller',
   'Downloading Forge libraries': 'stepDownloadingForgeLibs',
@@ -52,7 +52,11 @@ export function InstallProgress({ instanceId, instanceName, onDone, onError }: P
       if (data.instanceId !== instanceId) return
       if (data.error) onError(data.error)
     })
-    return () => { unsub(); unsubExit() }
+    return () => {
+      unsub()
+      unsubExit()
+    }
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- one listener per install; re-subscribing could drop native events
   }, [instanceId, onDone, onError])
 
   function handleCancel() {
@@ -61,21 +65,33 @@ export function InstallProgress({ instanceId, instanceName, onDone, onError }: P
   }
 
   return (
-    <div style={{
-      position: 'fixed', inset: 0, zIndex: 100,
-      background: 'rgba(0,0,0,.7)',
-      display: 'flex', alignItems: 'center', justifyContent: 'center',
-    }}>
-      <div style={{
-        background: 'var(--surface)',
-        border: '1px solid var(--border-r)',
-        borderRadius: 'var(--radius-lg)',
-        boxShadow: 'var(--shadow-floating)',
-        padding: '28px 32px',
-        width: 360,
-        display: 'flex', flexDirection: 'column', gap: 16,
-      }}>
-        <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--accent)', letterSpacing: '.04em' }}>
+    <div
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 100,
+        background: 'rgba(0,0,0,.7)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <div
+        style={{
+          background: 'var(--surface)',
+          border: '1px solid var(--border-r)',
+          borderRadius: 'var(--radius-lg)',
+          boxShadow: 'var(--shadow-floating)',
+          padding: '28px 32px',
+          width: 360,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 16,
+        }}
+      >
+        <div
+          style={{ fontSize: 15, fontWeight: 700, color: 'var(--accent)', letterSpacing: '.04em' }}
+        >
           {t.home.installingMinecraft}
         </div>
         <div style={{ fontSize: 13, color: 'var(--ink-2)', fontWeight: 600 }}>{instanceName}</div>
@@ -84,26 +100,45 @@ export function InstallProgress({ instanceId, instanceName, onDone, onError }: P
           <div style={{ fontSize: 12, color: 'var(--ink-3)', marginBottom: 8 }}>
             {cancelling ? t.home.cancelling : step}
           </div>
-          <div style={{
-            height: 8,
-            background: 'var(--surface-2)',
-            border: '1px solid var(--border-r)',
-            borderRadius: 'var(--radius-max)',
-            overflow: 'hidden',
-          }}>
-            <div style={{
-              height: '100%',
-              width: `${percent}%`,
-              background: cancelling ? 'var(--ink-4)' : 'var(--accent)',
-              transition: 'width 200ms linear',
-            }} />
+          <div
+            style={{
+              height: 8,
+              background: 'var(--surface-2)',
+              border: '1px solid var(--border-r)',
+              borderRadius: 'var(--radius-max)',
+              overflow: 'hidden',
+            }}
+          >
+            <div
+              style={{
+                height: '100%',
+                width: `${percent}%`,
+                background: cancelling ? 'var(--ink-4)' : 'var(--accent)',
+                transition: 'width 200ms linear',
+              }}
+            />
           </div>
-          <div style={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 12, color: 'var(--ink-4)', marginTop: 4, textAlign: 'right' }}>
+          <div
+            style={{
+              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+              fontSize: 12,
+              color: 'var(--ink-4)',
+              marginTop: 4,
+              textAlign: 'right',
+            }}
+          >
             {Math.round(percent)}%
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+          }}
+        >
           <div style={{ fontSize: 11, color: 'var(--ink-4)', lineHeight: 1.4 }}>
             {cancelling ? t.home.finishingOperation : t.home.installMayTake}
           </div>

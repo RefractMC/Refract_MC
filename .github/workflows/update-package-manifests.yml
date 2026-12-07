@@ -58,8 +58,8 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           branch: automation/package-manifests-${{ steps.release.outputs.tag }}
           delete-branch: true
-          commit-message: "chore(packaging): update manifests for ${{ steps.release.outputs.tag }}"
-          title: "chore(packaging): update manifests for ${{ steps.release.outputs.tag }}"
+          commit-message: 'chore(packaging): update manifests for ${{ steps.release.outputs.tag }}'
+          title: 'chore(packaging): update manifests for ${{ steps.release.outputs.tag }}'
           body: |
             Refresh Homebrew, Scoop, Chocolatey, and nixpkgs metadata from the published release.
 

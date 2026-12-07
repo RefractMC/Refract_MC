@@ -20,9 +20,9 @@ export interface InstalledMod {
 export interface Instance {
   id: string
   name: string
-  folderName?: string   // human-readable folder on disk; falls back to id for legacy instances
-  customPath?: string   // absolute path when user chose a non-default location
-  playtimeLog?: Record<string, number>  // YYYY-MM-DD → seconds played that day
+  folderName?: string // human-readable folder on disk; falls back to id for legacy instances
+  customPath?: string // absolute path when user chose a non-default location
+  playtimeLog?: Record<string, number> // YYYY-MM-DD → seconds played that day
   minecraftVersion: string
   // Null explicitly clears a saved loader selection in JSON update patches.
   modLoader?: ModLoader | null
@@ -32,11 +32,11 @@ export interface Instance {
   memoryMb: number
   // Game window + hooks. Nullable so a patch can clear them — undefined keys are
   // dropped from the JSON patch and would leave the old value in place.
-  resolutionWidth?: number | null   // custom game window size; both must be set to apply
+  resolutionWidth?: number | null // custom game window size; both must be set to apply
   resolutionHeight?: number | null
   fullscreen?: boolean | null
-  preLaunchCommand?: string | null  // run in the game dir before launch; a non-zero exit aborts
-  postExitCommand?: string | null   // run in the game dir after the game exits
+  preLaunchCommand?: string | null // run in the game dir before launch; a non-zero exit aborts
+  postExitCommand?: string | null // run in the game dir after the game exits
   iconPath?: string
   groupId?: string
   notes?: string | null // optional plain-text notes shown in instance settings
@@ -47,13 +47,13 @@ export interface Instance {
   mods?: InstalledMod[]
   isInstalled?: boolean
   pinned?: boolean
-  externalGameDir?: string  // when set, launch uses this dir instead of the default managed path
-  externalSource?: string   // human label, e.g. "Prism Launcher"
+  externalGameDir?: string // when set, launch uses this dir instead of the default managed path
+  externalSource?: string // human label, e.g. "Prism Launcher"
   // Modpack provenance — set when the instance was created from a modpack, so we
   // can detect and apply newer versions later.
   modpackSource?: 'modrinth' | 'curseforge' | 'ftb'
-  modpackProjectId?: string  // Modrinth project id / CurseForge mod id / FTB pack id
-  modpackVersionId?: string  // Modrinth version id / CurseForge file id / FTB version id
+  modpackProjectId?: string // Modrinth project id / CurseForge mod id / FTB pack id
+  modpackVersionId?: string // Modrinth version id / CurseForge file id / FTB version id
 }
 
 export interface DuplicateInstanceOptions {
@@ -70,7 +70,10 @@ export interface DuplicateInstanceOptions {
   keepPlaytime?: boolean
 }
 
-export type CreateInstanceInput = Omit<Instance, 'id' | 'createdAt' | 'totalTimePlayed' | 'mods' | 'isInstalled'> & { personalTemplateId?: string }
+export type CreateInstanceInput = Omit<
+  Instance,
+  'id' | 'createdAt' | 'totalTimePlayed' | 'mods' | 'isInstalled'
+> & { personalTemplateId?: string }
 
 export function createInstance(input: CreateInstanceInput): Instance {
   return {

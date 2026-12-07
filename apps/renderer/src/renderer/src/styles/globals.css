@@ -2,77 +2,82 @@
 
 /* ── Tailwind design tokens ──────────────────────────────────────────────── */
 @theme {
-  --color-bg-base:        #0a0b10;
-  --color-bg-surface:     #131722;
-  --color-bg-overlay:     #1b2130;
-  --color-bg-hover:       #252d3f;
-  --color-text-primary:   #f5f7fb;
+  --color-bg-base: #0a0b10;
+  --color-bg-surface: #131722;
+  --color-bg-overlay: #1b2130;
+  --color-bg-hover: #252d3f;
+  --color-text-primary: #f5f7fb;
   --color-text-secondary: #b1b8c8;
-  --color-text-muted:     #697286;
-  --color-accent:         #8b6dff;
-  --color-accent-hover:   #a28cff;
-  --color-accent-fg:      #ffffff;
-  --color-success:        #4ade80;
-  --color-warning:        #fbbf24;
-  --color-error:          #f87171;
-  --color-border:         #2e2e3d;
+  --color-text-muted: #697286;
+  --color-accent: #8b6dff;
+  --color-accent-hover: #a28cff;
+  --color-accent-fg: #ffffff;
+  --color-success: #4ade80;
+  --color-warning: #fbbf24;
+  --color-error: #f87171;
+  --color-border: #2e2e3d;
 }
 
 /* ── CSS vars used directly by components ────────────────────────────────── */
 :root {
   /* Surface ramp (low → high elevation) */
-  --font-ui: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: "Cascadia Mono", "SFMono-Regular", Consolas, Menlo, monospace;
+  --font-ui:
+    'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'Cascadia Mono', 'SFMono-Regular', Consolas, Menlo, monospace;
 
-  --bg:        #0a0b10;
-  --surface:   #111620;
+  --bg: #0a0b10;
+  --surface: #111620;
   --surface-2: #171d2a;
   --surface-3: #202838;
   --surface-4: #2a3448;
-  --border-r:  rgba(166, 181, 214, .14);
-  --border-2:  rgba(180, 194, 224, .24);
-  --line:      rgba(162, 177, 212, .11);
+  --border-r: rgba(166, 181, 214, 0.14);
+  --border-2: rgba(180, 194, 224, 0.24);
+  --line: rgba(162, 177, 212, 0.11);
 
   /* Text / ink ramp */
-  --ink:   #f5f7fb;
+  --ink: #f5f7fb;
   --ink-2: #d3d9e7;
   --ink-3: #9aa5ba;
   --ink-4: #657087;
 
   /* Sidebar */
-  --sb:     #0c1018;
-  --sb-line:rgba(166, 181, 214, .12);
-  --sidebar-bg: linear-gradient(180deg, color-mix(in srgb, var(--sb) 96%, var(--accent)), var(--sb));
+  --sb: #0c1018;
+  --sb-line: rgba(166, 181, 214, 0.12);
+  --sidebar-bg: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--sb) 96%, var(--accent)),
+    var(--sb)
+  );
   /* Flat color matching the sidebar gradient's top edge — used by the title bar
      so the top chrome reads as one continuous strip with the sidebar. */
   --chrome-top: color-mix(in srgb, var(--sb) 96%, var(--accent));
-  --sidebar-item-hover-bg: rgba(255,255,255,.05);
-  --sidebar-item-active-bg: linear-gradient(90deg, var(--accent-tint), rgba(255,255,255,.025));
+  --sidebar-item-hover-bg: rgba(255, 255, 255, 0.05);
+  --sidebar-item-active-bg: linear-gradient(90deg, var(--accent-tint), rgba(255, 255, 255, 0.025));
 
   /* Accent (purple — Refract identity). Driven by the theme engine. */
-  --accent:      #8b6dff;
-  --accent-hi:   #a28cff;
-  --accent-lo:   #6348dc;
-  --accent-fg:   #ffffff;
+  --accent: #8b6dff;
+  --accent-hi: #a28cff;
+  --accent-lo: #6348dc;
+  --accent-fg: #ffffff;
   --accent-tint: color-mix(in srgb, var(--accent) 17%, transparent);
   --accent-panel: color-mix(in srgb, var(--accent) 10%, var(--surface));
 
   /* Semantic status colors */
-  --grass:    #55d88a;  /* success */
-  --gold:     #f4bf4d;  /* warning */
-  --lava:     #ff706d;  /* danger  */
-  --redstone: #ff706d;  /* error   */
-  --diamond:  #62c9ff;  /* info    */
-  --ender:    #b79cff;  /* alt     */
+  --grass: #55d88a; /* success */
+  --gold: #f4bf4d; /* warning */
+  --lava: #ff706d; /* danger  */
+  --redstone: #ff706d; /* error   */
+  --diamond: #62c9ff; /* info    */
+  --ender: #b79cff; /* alt     */
 
   /* Theme-controlled radius scale. Keep the built-in 8px theme's proportions;
      a zero radius squares every surface without changing circles or pills. */
-  --radius:     8px;
-  --radius-xs:  calc(var(--radius) * 0.5);
-  --radius-sm:  calc(var(--radius) * 0.75);
-  --radius-md:  calc(var(--radius) * 1.25);
-  --radius-lg:  calc(var(--radius) * 1.5);
-  --radius-xl:  calc(var(--radius) * 1.75);
+  --radius: 8px;
+  --radius-xs: calc(var(--radius) * 0.5);
+  --radius-sm: calc(var(--radius) * 0.75);
+  --radius-md: calc(var(--radius) * 1.25);
+  --radius-lg: calc(var(--radius) * 1.5);
+  --radius-xl: calc(var(--radius) * 1.75);
   --radius-max: 999px;
 
   /* Spacing scale */
@@ -83,35 +88,49 @@
   --gap-xl: 24px;
 
   /* Elevation / shadows */
-  --shadow-sm:       none;
-  --shadow-card:     none;
-  --shadow-raised:   none;
+  --shadow-sm: none;
+  --shadow-card: none;
+  --shadow-raised: none;
   --shadow-floating: none;
 
   /* Layout */
-  --sidebar-width:           232px;
+  --sidebar-width: 232px;
   --sidebar-collapsed-width: 64px;
-  --titlebar-height:         34px;
-  --statusbar-height:        30px;
+  --titlebar-height: 34px;
+  --statusbar-height: 30px;
 }
 
 /* ── Base ────────────────────────────────────────────────────────────────── */
-* { box-sizing: border-box; margin: 0; padding: 0; }
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
 
-html, body, #root {
+html,
+body,
+#root {
   height: 100%;
   font-family: var(--font-ui);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   color: var(--ink);
   background:
-    radial-gradient(circle at 18% 12%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 28rem),
+    radial-gradient(
+      circle at 18% 12%,
+      color-mix(in srgb, var(--accent) 18%, transparent),
+      transparent 28rem
+    ),
     linear-gradient(135deg, #090b10 0%, #0a0d13 44%, #111827 100%);
   overflow: hidden;
 }
 
-.drag-region    { -webkit-app-region: drag; }
-.no-drag-region { -webkit-app-region: no-drag; }
+.drag-region {
+  -webkit-app-region: drag;
+}
+.no-drag-region {
+  -webkit-app-region: no-drag;
+}
 
 .launcher-titlebar {
   background: var(--chrome-top) !important;
@@ -123,12 +142,20 @@ html, body, #root {
 
 /* Freeze the main scroll area while a modal is open so scrolling inside the
    modal can't chain to the page behind it (see useScrollLock). */
-body.modal-open .app-scroll { overflow: hidden !important; }
+body.modal-open .app-scroll {
+  overflow: hidden !important;
+}
 
 /* ── Page transition (clean fade — no blur/scale) ───────────────────────── */
 @keyframes page-enter {
-  from { opacity: 0; transform: translateY(4px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* ── Skeleton loaders (components/ui/Skeleton.tsx) ──────────────────────── */
@@ -152,19 +179,23 @@ body.modal-open .app-scroll { overflow: hidden !important; }
   animation: sk-sweep 1.4s ease-in-out infinite;
 }
 @keyframes sk-sweep {
-  to { transform: translateX(100%); }
+  to {
+    transform: translateX(100%);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     scroll-behavior: auto !important;
-    animation-duration: .01ms !important;
+    animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: .01ms !important;
+    transition-duration: 0.01ms !important;
   }
 
-  .sk::after { animation: none !important; }
+  .sk::after {
+    animation: none !important;
+  }
 }
 
 @media (prefers-contrast: more) {
@@ -177,18 +208,18 @@ body.modal-open .app-scroll { overflow: hidden !important; }
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  html[data-has-theme-bg="true"] .launcher-root::after {
+  html[data-has-theme-bg='true'] .launcher-root::after {
     opacity: 0 !important;
     filter: none !important;
   }
 
-  html[data-has-theme-bg="true"] :where(.launcher-panel, .detail-empty, .ni-dialog),
-  html[data-has-theme-bg="true"] :where(.titlebar, .statusbar),
-  html[data-has-theme-bg="true"] :where(.btn-secondary, .btn-outline, input, select, textarea) {
+  html[data-has-theme-bg='true'] :where(.launcher-panel, .detail-empty, .ni-dialog),
+  html[data-has-theme-bg='true'] :where(.titlebar, .statusbar),
+  html[data-has-theme-bg='true'] :where(.btn-secondary, .btn-outline, input, select, textarea) {
     background: var(--surface) !important;
   }
 
-  html[data-has-theme-bg="true"] .launcher-sidebar :where(a, button),
+  html[data-has-theme-bg='true'] .launcher-sidebar :where(a, button),
   .theme-overlay {
     backdrop-filter: none !important;
   }
@@ -242,16 +273,43 @@ button:not(:disabled):hover {
   text-decoration: none;
   background: linear-gradient(180deg, var(--surface-3), var(--surface-2));
   color: var(--ink);
-  transition: filter 120ms ease, background 120ms ease, border-color 120ms ease, scale 80ms ease;
+  transition:
+    filter 120ms ease,
+    background 120ms ease,
+    border-color 120ms ease,
+    scale 80ms ease;
 }
-.btn svg { width: 16px; height: 16px; flex-shrink: 0; }
-.btn:not(:disabled):hover  { filter: brightness(1.12); }
-.btn:not(:disabled):active { scale: .97; }
-.btn:disabled { opacity: .5; cursor: not-allowed; filter: grayscale(35%); }
+.btn svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.btn:not(:disabled):hover {
+  filter: brightness(1.12);
+}
+.btn:not(:disabled):active {
+  scale: 0.97;
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  filter: grayscale(35%);
+}
 
-.btn-primary   { background: linear-gradient(180deg, var(--accent-hi), var(--accent)); color: var(--accent-fg); box-shadow: 0 10px 24px -16px var(--accent); }
-.btn-secondary { background: var(--surface-3); color: var(--ink); border-color: var(--border-r); }
-.btn-danger    { background: var(--redstone); color: #fff; }
+.btn-primary {
+  background: linear-gradient(180deg, var(--accent-hi), var(--accent));
+  color: var(--accent-fg);
+  box-shadow: 0 10px 24px -16px var(--accent);
+}
+.btn-secondary {
+  background: var(--surface-3);
+  color: var(--ink);
+  border-color: var(--border-r);
+}
+.btn-danger {
+  background: var(--redstone);
+  color: #fff;
+}
 
 .btn-outline {
   background: transparent;
@@ -264,7 +322,10 @@ button:not(:disabled):hover {
   background: var(--surface-2);
 }
 
-.btn-ghost { background: transparent; color: var(--ink-2); }
+.btn-ghost {
+  background: transparent;
+  color: var(--ink-2);
+}
 .btn-ghost:not(:disabled):hover {
   filter: none;
   /* ink-based tint so the hover shows on both dark and light themes */
@@ -273,13 +334,26 @@ button:not(:disabled):hover {
 }
 
 /* Sizes */
-.btn-sm  { font-size: 12px; padding: 6px 10px; border-radius: var(--radius-sm); gap: var(--gap-xs); }
-.btn-lg  { font-size: 15px; padding: 11px 18px; }
-.btn-icon { padding: var(--gap-sm); aspect-ratio: 1 / 1; }
+.btn-sm {
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  gap: var(--gap-xs);
+}
+.btn-lg {
+  font-size: 15px;
+  padding: 11px 18px;
+}
+.btn-icon {
+  padding: var(--gap-sm);
+  aspect-ratio: 1 / 1;
+}
 
 /* Text-only link buttons (detail sidebars etc.) — underline on hover so they
    read as interactive even without a background. */
-.link-btn:not(:disabled):hover { text-decoration: underline; }
+.link-btn:not(:disabled):hover {
+  text-decoration: underline;
+}
 
 /* ── Lightbox gallery nav ────────────────────────────────────────────────── */
 .btn.lightbox-nav {
@@ -292,14 +366,14 @@ button:not(:disabled):hover {
   font-size: 26px;
   line-height: 1;
   color: #fff;
-  background: rgba(0, 0, 0, .55);
-  border: 1px solid rgba(255, 255, 255, .18);
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: var(--radius-md);
 }
 .btn.lightbox-nav:not(:disabled):hover {
   filter: none;
-  background: rgba(0, 0, 0, .8);
-  border-color: rgba(255, 255, 255, .4);
+  background: rgba(0, 0, 0, 0.8);
+  border-color: rgba(255, 255, 255, 0.4);
   color: #fff;
 }
 /* ── Meta chip ───────────────────────────────────────────────────────────── */
@@ -325,7 +399,9 @@ button:not(:disabled):hover {
   overflow: hidden;
   border: 1px solid var(--border-r);
   height: 130px;
-  transition: border-color 120ms ease, filter 120ms ease;
+  transition:
+    border-color 120ms ease,
+    filter 120ms ease;
 }
 .gallery-thumb:hover {
   border-color: var(--accent);
@@ -333,8 +409,12 @@ button:not(:disabled):hover {
 }
 
 /* ── Scrollbars ──────────────────────────────────────────────────────────── */
-::-webkit-scrollbar { width: 10px; }
-::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar {
+  width: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
 ::-webkit-scrollbar-thumb {
   background: var(--surface-3);
   border-radius: 99px;
@@ -348,7 +428,7 @@ button:not(:disabled):hover {
 }
 
 .launcher-root::after {
-  content: "";
+  content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
@@ -363,67 +443,80 @@ button:not(:disabled):hover {
 }
 
 .launcher-root::before {
-  content: "";
+  content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
   background:
-    linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,.018) 1px, transparent 1px);
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
   background-size: 24px 24px;
-  mask-image: linear-gradient(to bottom, rgba(0,0,0,.55), transparent 68%);
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.55), transparent 68%);
 }
 
-html[data-has-theme-bg="true"] .launcher-root::before {
+html[data-has-theme-bg='true'] .launcher-root::before {
   background:
-    linear-gradient(rgba(0,0,0,var(--theme-bg-dim, .42)), rgba(0,0,0,var(--theme-bg-dim, .42))),
-    radial-gradient(circle at 18% 12%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 28rem);
+    linear-gradient(
+      rgba(0, 0, 0, var(--theme-bg-dim, 0.42)),
+      rgba(0, 0, 0, var(--theme-bg-dim, 0.42))
+    ),
+    radial-gradient(
+      circle at 18% 12%,
+      color-mix(in srgb, var(--accent) 20%, transparent),
+      transparent 28rem
+    );
   mask-image: none;
 }
 
-html[data-has-theme-bg="true"] :where(.launcher-panel, .detail-empty, .ni-dialog) {
+html[data-has-theme-bg='true'] :where(.launcher-panel, .detail-empty, .ni-dialog) {
   background: color-mix(in srgb, var(--surface) 82%, transparent) !important;
 }
 
-html[data-has-theme-bg="true"] {
-  --sidebar-bg:
-    linear-gradient(180deg, color-mix(in srgb, var(--sb) 98%, #000), color-mix(in srgb, var(--sb) 96%, #000));
+html[data-has-theme-bg='true'] {
+  --sidebar-bg: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--sb) 98%, #000),
+    color-mix(in srgb, var(--sb) 96%, #000)
+  );
   --chrome-top: color-mix(in srgb, var(--sb) 98%, #000);
   --sidebar-item-hover-bg: color-mix(in srgb, var(--surface-3) 72%, transparent);
-  --sidebar-item-active-bg:
-    linear-gradient(90deg, color-mix(in srgb, var(--accent) 34%, var(--sb)), color-mix(in srgb, var(--surface-2) 74%, transparent));
+  --sidebar-item-active-bg: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--accent) 34%, var(--sb)),
+    color-mix(in srgb, var(--surface-2) 74%, transparent)
+  );
 }
 
-html[data-has-theme-bg="true"] .launcher-sidebar {
+html[data-has-theme-bg='true'] .launcher-sidebar {
   background: var(--sidebar-bg) !important;
 }
 
-html[data-has-theme-bg="true"] .launcher-sidebar::before {
-  content: "";
+html[data-has-theme-bg='true'] .launcher-sidebar::before {
+  content: '';
   position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: none;
   background:
-    linear-gradient(90deg, rgba(0,0,0,.28), transparent 80%),
-    linear-gradient(180deg, rgba(255,255,255,.04), rgba(0,0,0,.2));
+    linear-gradient(90deg, rgba(0, 0, 0, 0.28), transparent 80%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(0, 0, 0, 0.2));
 }
 
-html[data-has-theme-bg="true"] .launcher-sidebar > * {
+html[data-has-theme-bg='true'] .launcher-sidebar > * {
   position: relative;
   z-index: 1;
 }
 
-html[data-has-theme-bg="true"] .launcher-sidebar :where(a, button) {
+html[data-has-theme-bg='true'] .launcher-sidebar :where(a, button) {
   backdrop-filter: blur(10px);
 }
 
-html[data-has-theme-bg="true"] :where(.titlebar, .statusbar) {
+html[data-has-theme-bg='true'] :where(.titlebar, .statusbar) {
   background: color-mix(in srgb, var(--surface) 88%, transparent) !important;
 }
 
-html[data-has-theme-bg="true"] :where(.btn-secondary, .btn-outline, input, select, textarea) {
+html[data-has-theme-bg='true'] :where(.btn-secondary, .btn-outline, input, select, textarea) {
   background: color-mix(in srgb, var(--surface-2) 78%, transparent) !important;
 }
 
@@ -443,8 +536,7 @@ html[data-has-theme-bg="true"] :where(.btn-secondary, .btn-outline, input, selec
   border-radius: var(--radius-xl);
   background:
     linear-gradient(135deg, color-mix(in srgb, var(--accent) 15%, transparent), transparent 38%),
-    linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.018)),
-    var(--surface);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.018)), var(--surface);
   box-shadow: var(--shadow-card);
 }
 
@@ -479,7 +571,7 @@ html[data-has-theme-bg="true"] :where(.btn-secondary, .btn-outline, input, selec
   font-family: var(--font-mono);
   color: var(--ink-3);
   font-size: 22px;
-  letter-spacing: .02em;
+  letter-spacing: 0.02em;
 }
 
 .library-control-bar {
@@ -513,7 +605,10 @@ html[data-has-theme-bg="true"] :where(.btn-secondary, .btn-outline, input, selec
   border-radius: var(--radius-sm);
   outline: none;
   background: color-mix(in srgb, var(--bg) 82%, var(--surface));
-  transition: border-color 120ms ease, background 120ms ease, box-shadow 120ms ease;
+  transition:
+    border-color 120ms ease,
+    background 120ms ease,
+    box-shadow 120ms ease;
 }
 
 .launcher-input {
@@ -537,7 +632,7 @@ html[data-has-theme-bg="true"] :where(.btn-secondary, .btn-outline, input, selec
   cursor: pointer;
 }
 
-.launcher-tab[data-active="true"] {
+.launcher-tab[data-active='true'] {
   color: var(--ink);
   border-color: color-mix(in srgb, var(--accent) 55%, transparent);
   background: var(--accent-tint);
@@ -545,13 +640,18 @@ html[data-has-theme-bg="true"] :where(.btn-secondary, .btn-outline, input, selec
 
 .instance-card {
   box-shadow: var(--shadow-card);
-  transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+  transition:
+    transform 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease;
 }
 
 .instance-card:hover {
   transform: translateY(-2px);
   border-color: color-mix(in srgb, var(--accent) 38%, var(--border-r)) !important;
-  box-shadow: 0 22px 56px -34px rgba(0,0,0,.95), 0 0 0 1px color-mix(in srgb, var(--accent) 12%, transparent);
+  box-shadow:
+    0 22px 56px -34px rgba(0, 0, 0, 0.95),
+    0 0 0 1px color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
 .instance-grid {
@@ -562,8 +662,7 @@ html[data-has-theme-bg="true"] :where(.btn-secondary, .btn-outline, input, selec
 
 .launcher-panel {
   background:
-    linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.012)),
-    var(--surface);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.012)), var(--surface);
   border: 1px solid var(--border-r);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
@@ -589,28 +688,30 @@ html[data-has-theme-bg="true"] :where(.btn-secondary, .btn-outline, input, selec
 /* ── New Instance Dialog ─────────────────────────────────────────────────── */
 /* Derived accent tokens — scoped to the dialog so they work with any accent */
 .ni-dialog {
-  --ni-p-ring:   color-mix(in srgb, var(--accent) 38%, transparent);
-  --ni-p-glow:   color-mix(in srgb, var(--accent) 30%, transparent);
-  --ni-p-tint:   var(--accent-tint);
+  --ni-p-ring: color-mix(in srgb, var(--accent) 38%, transparent);
+  --ni-p-glow: color-mix(in srgb, var(--accent) 30%, transparent);
+  --ni-p-tint: var(--accent-tint);
   --ni-p-tint-2: color-mix(in srgb, var(--accent) 30%, var(--surface));
-  --ni-p-deep:   color-mix(in srgb, var(--accent) 80%, white);
+  --ni-p-deep: color-mix(in srgb, var(--accent) 80%, white);
 }
 
 /* Modal shell */
 .ni-dialog {
-  position: fixed; top: 50%; left: 50%;
+  position: fixed;
+  top: 50%;
+  left: 50%;
   transform: translate(-50%, -50%);
   z-index: 150;
   width: min(940px, calc(100vw - 32px));
   max-height: calc(100dvh - 48px);
   background:
     linear-gradient(145deg, color-mix(in srgb, var(--accent) 9%, transparent), transparent 38%),
-    linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.012)),
-    var(--surface);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.012)), var(--surface);
   border: 1px solid var(--border-r);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-floating);
-  display: flex; flex-direction: column;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   outline: none;
   font-family: var(--font-ui);
@@ -625,11 +726,18 @@ html[data-has-theme-bg="true"] :where(.btn-secondary, .btn-outline, input, selec
 }
 
 @media (max-width: 720px) {
-  .ni-body { grid-template-columns: 1fr; }
-  .ni-preview { border-right: none !important; border-bottom: 1px solid var(--border-r) !important; }
+  .ni-body {
+    grid-template-columns: 1fr;
+  }
+  .ni-preview {
+    border-right: none !important;
+    border-bottom: 1px solid var(--border-r) !important;
+  }
 }
 @media (max-width: 560px) {
-  .ni-seg { grid-template-columns: repeat(3,1fr) !important; }
+  .ni-seg {
+    grid-template-columns: repeat(3, 1fr) !important;
+  }
 }
 
 /* Inputs */
@@ -643,16 +751,27 @@ html[data-has-theme-bg="true"] :where(.btn-secondary, .btn-outline, input, selec
   border-radius: var(--radius-md);
   padding: 12px 14px;
   outline: none;
-  transition: border-color 150ms, box-shadow 150ms, background 150ms;
+  transition:
+    border-color 150ms,
+    box-shadow 150ms,
+    background 150ms;
 }
-.ni-input::placeholder { color: var(--ink-4); }
-.ni-input:hover { border-color: var(--border-2); }
+.ni-input::placeholder {
+  color: var(--ink-4);
+}
+.ni-input:hover {
+  border-color: var(--border-2);
+}
 .ni-input:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 4px var(--ni-p-ring);
   background: var(--surface);
 }
-select.ni-input { appearance: none; cursor: pointer; padding-right: 38px; }
+select.ni-input {
+  appearance: none;
+  cursor: pointer;
+  padding-right: 38px;
+}
 
 /* Loader segmented control */
 .ni-seg {
@@ -662,149 +781,288 @@ select.ni-input { appearance: none; cursor: pointer; padding-right: 38px; }
 }
 .ni-seg-btn {
   font-family: var(--font-ui);
-  font-size: 13px; font-weight: 600;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--ink-2);
   background: color-mix(in srgb, var(--bg) 84%, var(--surface));
   border: 1px solid var(--border-r);
   border-radius: var(--radius-md);
   padding: 10px 6px;
   cursor: pointer;
-  transition: border-color 140ms, background 140ms, color 140ms, box-shadow 140ms;
-  display: flex; align-items: center; justify-content: center; gap: 7px;
+  transition:
+    border-color 140ms,
+    background 140ms,
+    color 140ms,
+    box-shadow 140ms;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
   filter: none !important;
 }
 .ni-seg-btn .ni-glyph {
-  width: 14px; height: 14px;
-  flex: none; border-radius: var(--radius-xs);
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border-radius: var(--radius-xs);
   background:
     linear-gradient(135deg, color-mix(in srgb, currentColor 70%, transparent), transparent 56%),
     var(--ink-4);
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
-  transition: background 140ms, transform 140ms;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  transition:
+    background 140ms,
+    transform 140ms;
 }
 .ni-seg-btn:hover {
-  border-color: var(--border-2); color: var(--ink); background: var(--surface-2);
+  border-color: var(--border-2);
+  color: var(--ink);
+  background: var(--surface-2);
   filter: none !important;
 }
-.ni-seg-btn[aria-pressed="true"] {
+.ni-seg-btn[aria-pressed='true'] {
   background: var(--ni-p-tint);
   border-color: var(--accent);
   color: var(--ni-p-deep);
   box-shadow: 0 0 0 3px var(--ni-p-ring);
   filter: none !important;
 }
-.ni-seg-btn[aria-pressed="true"] .ni-glyph { background: var(--accent); }
+.ni-seg-btn[aria-pressed='true'] .ni-glyph {
+  background: var(--accent);
+}
 
 /* Range slider */
 .ni-slider {
-  -webkit-appearance: none; appearance: none;
-  width: 100%; height: 8px;
-  border-radius: 99px; cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border-radius: 99px;
+  cursor: pointer;
   margin: 6px 0 0;
-  background: linear-gradient(90deg, var(--accent) 0%, var(--accent) var(--fill, 7%), var(--surface-2) var(--fill, 7%), var(--surface-2) 100%);
+  background: linear-gradient(
+    90deg,
+    var(--accent) 0%,
+    var(--accent) var(--fill, 7%),
+    var(--surface-2) var(--fill, 7%),
+    var(--surface-2) 100%
+  );
   border: 1px solid var(--border-r);
   outline: none;
 }
 .ni-slider::-webkit-slider-thumb {
-  -webkit-appearance: none; appearance: none;
-  width: 20px; height: 20px; border-radius: 50%;
-  background: #fff; border: 4px solid var(--accent);
-  box-shadow: 0 2px 6px rgba(0,0,0,.4); cursor: grab;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  border: 4px solid var(--accent);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  cursor: grab;
 }
 .ni-slider::-moz-range-thumb {
-  width: 18px; height: 18px; border-radius: 50%;
-  background: #fff; border: 4px solid var(--accent);
-  box-shadow: 0 2px 6px rgba(0,0,0,.4); cursor: grab;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  border: 4px solid var(--accent);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  cursor: grab;
 }
 
 /* Memory preset buttons */
 .ni-preset {
   flex: 1;
   font-family: var(--font-mono);
-  font-size: 12px; font-weight: 600; letter-spacing: .04em;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   color: var(--ink-2);
   background: var(--bg);
   border: 1px solid var(--border-r);
   border-radius: var(--radius);
   padding: 8px 6px;
   cursor: pointer;
-  transition: border-color 140ms, background 140ms, color 140ms;
+  transition:
+    border-color 140ms,
+    background 140ms,
+    color 140ms;
   filter: none !important;
 }
-.ni-preset:hover { border-color: var(--border-2); color: var(--ink); filter: none !important; }
-.ni-preset[aria-pressed="true"] {
-  background: var(--ni-p-tint); border-color: var(--accent); color: var(--ni-p-deep);
+.ni-preset:hover {
+  border-color: var(--border-2);
+  color: var(--ink);
+  filter: none !important;
+}
+.ni-preset[aria-pressed='true'] {
+  background: var(--ni-p-tint);
+  border-color: var(--accent);
+  color: var(--ni-p-deep);
   filter: none !important;
 }
 
 /* Custom checkbox */
-.ni-check { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; user-select: none; }
-.ni-check-input { position: absolute; opacity: 0; width: 0; height: 0; }
+.ni-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  user-select: none;
+}
+.ni-check-input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
 .ni-checkmark-box {
-  width: 18px; height: 18px; border-radius: calc(var(--radius) * 0.625); flex: none;
-  background: var(--bg); border: 1.5px solid var(--border-2);
-  display: grid; place-items: center;
-  transition: background 150ms, border-color 150ms;
+  width: 18px;
+  height: 18px;
+  border-radius: calc(var(--radius) * 0.625);
+  flex: none;
+  background: var(--bg);
+  border: 1.5px solid var(--border-2);
+  display: grid;
+  place-items: center;
+  transition:
+    background 150ms,
+    border-color 150ms;
   color: #fff;
 }
-.ni-check:hover .ni-checkmark-box { border-color: var(--accent); }
-.ni-check-input:checked ~ .ni-checkmark-box { background: var(--accent); border-color: var(--accent); }
-.ni-checkmark { width: 12px; height: 12px; }
-.ni-check-label {
-  font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3);
+.ni-check:hover .ni-checkmark-box {
+  border-color: var(--accent);
 }
-.ni-check:hover .ni-check-label { color: var(--ink-2); }
+.ni-check-input:checked ~ .ni-checkmark-box {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.ni-checkmark {
+  width: 12px;
+  height: 12px;
+}
+.ni-check-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.ni-check:hover .ni-check-label {
+  color: var(--ink-2);
+}
 
 /* Close button */
 .ni-close {
-  width: 34px; height: 34px; flex: none; border-radius: calc(var(--radius) * 1.125); cursor: pointer;
-  background: transparent; border: 1px solid transparent; color: var(--ink-3);
-  display: grid; place-items: center;
-  transition: background 150ms, border-color 150ms, color 150ms;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: calc(var(--radius) * 1.125);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--ink-3);
+  display: grid;
+  place-items: center;
+  transition:
+    background 150ms,
+    border-color 150ms,
+    color 150ms;
   filter: none !important;
 }
 .ni-close:hover {
-  background: var(--surface-2); border-color: var(--border-2); color: var(--ink);
+  background: var(--surface-2);
+  border-color: var(--border-2);
+  color: var(--ink);
   filter: none !important;
 }
 
 /* Footer buttons */
 .ni-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   font-family: var(--font-ui);
-  font-weight: 600; font-size: 14px;
-  border-radius: var(--radius-md); border: 1px solid transparent;
-  cursor: pointer; padding: 11px 16px;
-  transition: transform 120ms ease, background 150ms, border-color 150ms, box-shadow 150ms;
+  font-weight: 600;
+  font-size: 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  cursor: pointer;
+  padding: 11px 16px;
+  transition:
+    transform 120ms ease,
+    background 150ms,
+    border-color 150ms,
+    box-shadow 150ms;
   white-space: nowrap;
   filter: none !important;
 }
-.ni-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
-.ni-btn-ghost { background: transparent; color: var(--ink-2); border-color: var(--border-2); }
-.ni-btn-ghost:hover { color: var(--ink); border-color: var(--accent); background: var(--surface-2); filter: none !important; }
-.ni-btn-soft { background: var(--ni-p-tint); color: var(--ni-p-deep); border-color: var(--ni-p-tint-2); font-size: 13px; padding: 11px 13px; }
-.ni-btn-soft:hover { background: var(--ni-p-tint-2); transform: translateY(-1px); filter: none !important; }
-.ni-btn-primary { background: linear-gradient(180deg, var(--accent-hi), var(--accent)); color: #fff; box-shadow: 0 8px 20px -8px var(--ni-p-glow), 0 2px 0 rgba(0,0,0,.18); }
-.ni-btn-primary:hover { background: var(--accent-hi); transform: translateY(-1px); filter: none !important; }
-.ni-btn-primary:active { transform: translateY(0); }
-.ni-btn-primary:disabled { opacity: .5; cursor: not-allowed; transform: none !important; }
+.ni-btn svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.ni-btn-ghost {
+  background: transparent;
+  color: var(--ink-2);
+  border-color: var(--border-2);
+}
+.ni-btn-ghost:hover {
+  color: var(--ink);
+  border-color: var(--accent);
+  background: var(--surface-2);
+  filter: none !important;
+}
+.ni-btn-soft {
+  background: var(--ni-p-tint);
+  color: var(--ni-p-deep);
+  border-color: var(--ni-p-tint-2);
+  font-size: 13px;
+  padding: 11px 13px;
+}
+.ni-btn-soft:hover {
+  background: var(--ni-p-tint-2);
+  transform: translateY(-1px);
+  filter: none !important;
+}
+.ni-btn-primary {
+  background: linear-gradient(180deg, var(--accent-hi), var(--accent));
+  color: #fff;
+  box-shadow:
+    0 8px 20px -8px var(--ni-p-glow),
+    0 2px 0 rgba(0, 0, 0, 0.18);
+}
+.ni-btn-primary:hover {
+  background: var(--accent-hi);
+  transform: translateY(-1px);
+  filter: none !important;
+}
+.ni-btn-primary:active {
+  transform: translateY(0);
+}
+.ni-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none !important;
+}
 
 .ni-dialog-header {
   background:
     linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, transparent), transparent 48%),
-    linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.014)),
-    var(--surface-2) !important;
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.014)), var(--surface-2) !important;
 }
 
 .ni-preview {
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--accent) 7%, var(--surface-2)), var(--surface-2)) !important;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 7%, var(--surface-2)),
+    var(--surface-2)
+  ) !important;
 }
 
 .ni-preview-card {
   background:
-    linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.012)),
-    var(--surface) !important;
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.012)), var(--surface) !important;
   border-color: color-mix(in srgb, var(--accent) 16%, var(--border-r)) !important;
 }
 
@@ -812,7 +1070,7 @@ select.ni-input { appearance: none; cursor: pointer; padding-right: 38px; }
   position: fixed;
   inset: 0;
   z-index: 10000;
-  background: rgba(0,0,0,.68);
+  background: rgba(0, 0, 0, 0.68);
   backdrop-filter: blur(6px);
 }
 
@@ -867,8 +1125,7 @@ select.ni-input { appearance: none; cursor: pointer; padding-right: 38px; }
   padding: 12px;
   border-radius: var(--radius-md);
   background:
-    linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.012)),
-    var(--surface-2);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.012)), var(--surface-2);
   border: 1px solid var(--border-r);
   display: grid;
   gap: 10px;
@@ -880,7 +1137,7 @@ select.ni-input { appearance: none; cursor: pointer; padding-right: 38px; }
   border-color: color-mix(in srgb, var(--accent) 32%, var(--border-r));
 }
 
-.theme-card[data-active="true"] {
+.theme-card[data-active='true'] {
   background: var(--accent-tint);
   border-color: var(--accent);
 }
@@ -921,7 +1178,7 @@ select.ni-input { appearance: none; cursor: pointer; padding-right: 38px; }
   color: var(--accent);
   font-size: 9px;
   font-weight: 850;
-  letter-spacing: .06em;
+  letter-spacing: 0.06em;
 }
 
 .theme-swatch-row {
@@ -933,7 +1190,9 @@ select.ni-input { appearance: none; cursor: pointer; padding-right: 38px; }
   width: 24px;
   height: 24px;
   border-radius: var(--radius-sm);
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), inset 0 0 0 999px rgba(0,0,0,.02);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.16),
+    inset 0 0 0 999px rgba(0, 0, 0, 0.02);
 }
 
 .theme-bg-thumb {
@@ -971,7 +1230,7 @@ select.ni-input { appearance: none; cursor: pointer; padding-right: 38px; }
   padding: 0 6px;
   font-size: 9px;
   font-weight: 850;
-  letter-spacing: .05em;
+  letter-spacing: 0.05em;
 }
 
 .theme-card-delete {
@@ -1048,7 +1307,7 @@ select.ni-input { appearance: none; cursor: pointer; padding-right: 38px; }
   width: 24px;
   height: 24px;
   border-radius: var(--radius-sm);
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.18);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
   /* Checkerboard under the color so alpha is visible. */
   background:
     linear-gradient(var(--chip-color), var(--chip-color)),
@@ -1067,29 +1326,36 @@ select.ni-input { appearance: none; cursor: pointer; padding-right: 38px; }
 }
 
 .theme-alpha-slider {
-  -webkit-appearance: none; appearance: none;
-  width: 100%; height: 4px;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
   margin: 0;
   border-radius: 99px;
-  background:
-    linear-gradient(90deg, transparent, var(--alpha-color)),
-    var(--surface-3);
+  background: linear-gradient(90deg, transparent, var(--alpha-color)), var(--surface-3);
   outline: none;
   cursor: pointer;
 }
 .theme-alpha-slider::-webkit-slider-thumb {
-  -webkit-appearance: none; appearance: none;
-  width: 12px; height: 12px; border-radius: 50%;
-  background: var(--ink); border: 2px solid var(--bg);
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--ink);
+  border: 2px solid var(--bg);
   cursor: grab;
 }
 .theme-alpha-slider::-moz-range-thumb {
-  width: 10px; height: 10px; border-radius: 50%;
-  background: var(--ink); border: 2px solid var(--bg);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ink);
+  border: 2px solid var(--bg);
   cursor: grab;
 }
 .theme-alpha-slider:disabled {
-  opacity: .4;
+  opacity: 0.4;
   cursor: not-allowed;
 }
 
@@ -1161,7 +1427,7 @@ select.ni-input { appearance: none; cursor: pointer; padding-right: 38px; }
   padding: 12px;
   border-radius: var(--radius-lg);
   background:
-    linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.012)),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.012)),
     var(--surface-2);
 }
 
@@ -1185,24 +1451,24 @@ select.ni-input { appearance: none; cursor: pointer; padding-right: 38px; }
 }
 
 .theme-bg-preview::before {
-  content: "";
+  content: '';
   position: absolute;
   inset: calc(var(--theme-preview-blur, 0px) * -2);
   z-index: -2;
   background-image: var(--theme-preview-image);
   background-size: cover;
   background-position: center;
-  opacity: var(--theme-preview-opacity, .34);
+  opacity: var(--theme-preview-opacity, 0.34);
   filter: blur(var(--theme-preview-blur, 0px));
   transform: scale(1.04);
 }
 
 .theme-bg-preview::after {
-  content: "";
+  content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: rgba(0,0,0,var(--theme-preview-dim, .42));
+  background: rgba(0, 0, 0, var(--theme-preview-dim, 0.42));
 }
 
 .theme-bg-preview-card {
@@ -1223,7 +1489,7 @@ select.ni-input { appearance: none; cursor: pointer; padding-right: 38px; }
 .theme-bg-preview-note {
   margin-top: 3px;
   font-size: 11px;
-  opacity: .75;
+  opacity: 0.75;
   line-height: 1.35;
 }
 
@@ -1308,10 +1574,10 @@ select.ni-input { appearance: none; cursor: pointer; padding-right: 38px; }
   border-radius: var(--radius-xs);
   display: inline-block;
   flex: none;
-  background:
-    linear-gradient(135deg, rgba(255,255,255,.28), transparent 48%),
-    var(--accent);
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), 0 0 12px color-mix(in srgb, var(--accent) 22%, transparent);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.28), transparent 48%), var(--accent);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.16),
+    0 0 12px color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
 .detail-dialog {
@@ -1319,8 +1585,7 @@ select.ni-input { appearance: none; cursor: pointer; padding-right: 38px; }
   height: min(88dvh, 820px);
   background:
     linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, transparent), transparent 36%),
-    linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.012)),
-    var(--surface);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.012)), var(--surface);
   border: 1px solid var(--border-r);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-floating);
@@ -1376,11 +1641,14 @@ select.ni-input { appearance: none; cursor: pointer; padding-right: 38px; }
   cursor: pointer;
 }
 
-.detail-tab[data-active="true"] {
+.detail-tab[data-active='true'] {
   color: var(--ink);
   border-color: color-mix(in srgb, var(--accent) 55%, transparent);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--accent) 18%, transparent), color-mix(in srgb, var(--accent) 10%, transparent));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 18%, transparent),
+    color-mix(in srgb, var(--accent) 10%, transparent)
+  );
 }
 
 .detail-strip {
@@ -1412,7 +1680,9 @@ select.ni-input { appearance: none; cursor: pointer; padding-right: 38px; }
 
 .detail-row {
   background: transparent;
-  transition: background 120ms ease, border-color 120ms ease;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease;
 }
 
 .detail-row:hover {
@@ -1427,7 +1697,7 @@ select.ni-input { appearance: none; cursor: pointer; padding-right: 38px; }
   border: 1px solid var(--border-r);
   border-radius: var(--radius-lg);
   background:
-    linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.012)),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.012)),
     color-mix(in srgb, var(--surface) 86%, transparent);
   box-shadow: var(--shadow-card);
 }
@@ -1442,8 +1712,8 @@ select.ni-input { appearance: none; cursor: pointer; padding-right: 38px; }
   .detail-header {
     grid-template-columns: 44px minmax(0, 1fr);
     grid-template-areas:
-      "icon info"
-      "actions actions";
+      'icon info'
+      'actions actions';
     gap: 10px 12px;
     align-items: start;
     padding: 10px 10px 8px;
@@ -1476,7 +1746,7 @@ select.ni-input { appearance: none; cursor: pointer; padding-right: 38px; }
     padding: 2px 5px !important;
   }
 
-  .detail-meta > span[style*="color: var(--border-r)"] {
+  .detail-meta > span[style*='color: var(--border-r)'] {
     display: none !important;
   }
 
@@ -1566,8 +1836,8 @@ select.ni-input { appearance: none; cursor: pointer; padding-right: 38px; }
     padding: 0 !important;
   }
 
-  .detail-row > div[style*="width: 36px"],
-  .detail-row > div[style*="width: 34px"] {
+  .detail-row > div[style*='width: 36px'],
+  .detail-row > div[style*='width: 34px'] {
     width: 30px !important;
     height: 30px !important;
   }
@@ -1613,7 +1883,7 @@ select.ni-input { appearance: none; cursor: pointer; padding-right: 38px; }
     align-items: flex-start !important;
   }
 
-  .detail-row > div[style*="flex: 1"] {
+  .detail-row > div[style*='flex: 1'] {
     min-width: 92px !important;
   }
 }
@@ -1621,7 +1891,7 @@ select.ni-input { appearance: none; cursor: pointer; padding-right: 38px; }
 @media (max-height: 520px) {
   .detail-header {
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "info actions";
+    grid-template-areas: 'info actions';
     align-items: center;
     padding: 7px 8px;
   }
@@ -1665,7 +1935,16 @@ body *::after {
   border-width: 0 !important;
 }
 
-body :where(button, a, input, select, textarea, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+body
+  :where(
+    button,
+    a,
+    input,
+    select,
+    textarea,
+    [role='button'],
+    [tabindex]:not([tabindex='-1'])
+  ):focus-visible {
   outline: 2px solid color-mix(in srgb, var(--accent) 70%, white);
   outline-offset: 2px;
 }
@@ -1673,7 +1952,7 @@ body :where(button, a, input, select, textarea, [role="button"], [tabindex]:not(
 /* Light theme repair: the app CSS was authored dark-first, so keep the flat
    direction but swap out dark overlays, white hover washes, and low-contrast
    muted text when the built-in light theme is active. */
-html[data-theme="light"] {
+html[data-theme='light'] {
   /* index.html hardcodes `color-scheme: dark` for the startup splash — undo it
      here so native surfaces (scrollbars, controls) aren't dark in light theme. */
   color-scheme: light;
@@ -1682,162 +1961,176 @@ html[data-theme="light"] {
   --chrome-top: color-mix(in srgb, var(--sb) 96%, var(--accent));
 }
 
-html[data-theme="light"],
-html[data-theme="light"] body,
-html[data-theme="light"] #root {
+html[data-theme='light'],
+html[data-theme='light'] body,
+html[data-theme='light'] #root {
   color: var(--ink) !important;
   background:
-    radial-gradient(circle at 16% 10%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 26rem),
+    radial-gradient(
+      circle at 16% 10%,
+      color-mix(in srgb, var(--accent) 10%, transparent),
+      transparent 26rem
+    ),
     linear-gradient(135deg, #f7f8fb 0%, #eef2f7 48%, #e6ebf3 100%) !important;
 }
 
-html[data-theme="light"] .launcher-root::before {
+html[data-theme='light'] .launcher-root::before {
   background:
-    linear-gradient(rgba(15,23,42,.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(15,23,42,.026) 1px, transparent 1px);
-  mask-image: linear-gradient(to bottom, rgba(0,0,0,.25), transparent 70%);
+    linear-gradient(rgba(15, 23, 42, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 23, 42, 0.026) 1px, transparent 1px);
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.25), transparent 70%);
 }
 
-html[data-theme="light"] :where(.launcher-panel, .detail-empty) {
+html[data-theme='light'] :where(.launcher-panel, .detail-empty) {
   background: var(--surface) !important;
 }
 
-html[data-theme="light"] :where(.btn, button) {
+html[data-theme='light'] :where(.btn, button) {
   color: var(--ink);
 }
 
-html[data-theme="light"] .btn-primary {
+html[data-theme='light'] .btn-primary {
   background: var(--accent) !important;
   color: #fff !important;
 }
 
-html[data-theme="light"] .btn-secondary,
-html[data-theme="light"] .btn-outline {
+html[data-theme='light'] .btn-secondary,
+html[data-theme='light'] .btn-outline {
   background: var(--surface-2) !important;
   color: var(--ink) !important;
 }
 
-html[data-theme="light"] .btn-ghost {
+html[data-theme='light'] .btn-ghost {
   background: transparent !important;
   color: var(--ink-2) !important;
 }
 
-html[data-theme="light"] .btn-ghost:not(:disabled):hover {
+html[data-theme='light'] .btn-ghost:not(:disabled):hover {
   background: color-mix(in srgb, var(--ink) 7%, transparent) !important;
   color: var(--ink) !important;
 }
 
-html[data-theme="light"] :where(input, select, textarea) {
+html[data-theme='light'] :where(input, select, textarea) {
   background: var(--surface-2) !important;
   color: var(--ink) !important;
 }
 
-html[data-theme="light"] :where(input, select, textarea)::placeholder {
+html[data-theme='light'] :where(input, select, textarea)::placeholder {
   color: var(--ink-4);
 }
 
-html[data-theme="light"] ::-webkit-scrollbar-thumb {
+html[data-theme='light'] ::-webkit-scrollbar-thumb {
   background: #cbd5e1;
   border-color: var(--bg);
 }
 
 /* Theme option: keep this final so it wins over light-theme repairs and
    component-level gradient shorthands, including inline normal styles. */
-html[data-theme-gradients="off"] {
+html[data-theme-gradients='off'] {
   --sidebar-bg: var(--sb);
   --chrome-top: var(--sb);
   --sidebar-item-active-bg: var(--accent-tint);
 }
 
-html[data-theme-gradients="off"],
-html[data-theme-gradients="off"] body,
-html[data-theme-gradients="off"] #root {
+html[data-theme-gradients='off'],
+html[data-theme-gradients='off'] body,
+html[data-theme-gradients='off'] #root {
   background: var(--bg-opaque, var(--bg)) !important;
 }
 
-html[data-theme-gradients="off"] .launcher-root::before,
-html[data-theme-gradients="off"] .launcher-sidebar::before {
+html[data-theme-gradients='off'] .launcher-root::before,
+html[data-theme-gradients='off'] .launcher-sidebar::before {
   background: none !important;
   mask-image: none !important;
 }
 
-html[data-theme-gradients="off"] :where(
-  .btn,
-  .btn-primary,
-  .btn-secondary,
-  .btn-outline,
-  .launcher-panel,
-  .library-hero,
-  .library-control-bar,
-  .instance-card,
-  .skin-viewer-panel,
-  .launcher-input,
-  .launcher-select,
-  .ni-dialog,
-  .ni-dialog-header,
-  .ni-preview,
-  .ni-preview-card,
-  .ni-btn,
-  .ni-btn-primary,
-  .theme-card,
-  .theme-card[data-active="true"],
-  .theme-bg-panel,
-  .theme-option-row,
-  .detail-dialog,
-  .detail-header,
-  .detail-icon,
-  .detail-tabs,
-  .detail-strip,
-  .detail-search,
-  .detail-tab[data-active="true"],
-  .detail-empty,
-  .ni-template-mark
-) {
+html[data-theme-gradients='off']
+  :where(
+    .btn,
+    .btn-primary,
+    .btn-secondary,
+    .btn-outline,
+    .launcher-panel,
+    .library-hero,
+    .library-control-bar,
+    .instance-card,
+    .skin-viewer-panel,
+    .launcher-input,
+    .launcher-select,
+    .ni-dialog,
+    .ni-dialog-header,
+    .ni-preview,
+    .ni-preview-card,
+    .ni-btn,
+    .ni-btn-primary,
+    .theme-card,
+    .theme-card[data-active='true'],
+    .theme-bg-panel,
+    .theme-option-row,
+    .detail-dialog,
+    .detail-header,
+    .detail-icon,
+    .detail-tabs,
+    .detail-strip,
+    .detail-search,
+    .detail-tab[data-active='true'],
+    .detail-empty,
+    .ni-template-mark
+  ) {
   background-image: none !important;
 }
 
-html[data-theme-gradients="off"] :where(
-  .btn,
-  .launcher-panel,
-  .library-hero,
-  .library-control-bar,
-  .instance-card,
-  .skin-viewer-panel,
-  .ni-dialog,
-  .theme-card,
-  .detail-dialog,
-  .detail-empty
-) {
+html[data-theme-gradients='off']
+  :where(
+    .btn,
+    .launcher-panel,
+    .library-hero,
+    .library-control-bar,
+    .instance-card,
+    .skin-viewer-panel,
+    .ni-dialog,
+    .theme-card,
+    .detail-dialog,
+    .detail-empty
+  ) {
   background: var(--surface) !important;
 }
 
-html[data-theme-gradients="off"] :where(.btn-primary, .ni-btn-primary) {
+html[data-theme-gradients='off'] :where(.btn-primary, .ni-btn-primary) {
   background: var(--accent) !important;
 }
 
-html[data-theme-gradients="off"] :where(.btn-secondary, .btn-outline, .launcher-input, .launcher-select) {
+html[data-theme-gradients='off']
+  :where(.btn-secondary, .btn-outline, .launcher-input, .launcher-select) {
   background: var(--surface-3) !important;
 }
 
-html[data-theme-gradients="off"] :where(
-  .detail-header,
-  .detail-tabs,
-  .detail-strip,
-  .detail-search,
-  .ni-dialog-header,
-  .ni-preview,
-  .theme-bg-panel,
-  .theme-option-row
-) {
+html[data-theme-gradients='off']
+  :where(
+    .detail-header,
+    .detail-tabs,
+    .detail-strip,
+    .detail-search,
+    .ni-dialog-header,
+    .ni-preview,
+    .theme-bg-panel,
+    .theme-option-row
+  ) {
   background: var(--surface-2) !important;
 }
 
-html[data-theme-gradients="off"] :where(.detail-icon, .ni-preview-card, .theme-card[data-active="true"], .detail-tab[data-active="true"]) {
+html[data-theme-gradients='off']
+  :where(
+    .detail-icon,
+    .ni-preview-card,
+    .theme-card[data-active='true'],
+    .detail-tab[data-active='true']
+  ) {
   background: var(--accent-tint) !important;
 }
 
-html[data-theme-gradients="off"] .ni-slider,
-html[data-theme-gradients="off"] .ni-slider::-webkit-slider-runnable-track {
+html[data-theme-gradients='off'] .ni-slider,
+html[data-theme-gradients='off'] .ni-slider::-webkit-slider-runnable-track {
   background: var(--surface-2) !important;
 }
 
@@ -1858,17 +2151,19 @@ html[data-theme-gradients="off"] .ni-slider::-webkit-slider-runnable-track {
   background: var(--surface-2) !important;
   outline: 1px solid transparent;
   outline-offset: -2px;
-  transition: background 120ms ease, outline-color 120ms ease;
+  transition:
+    background 120ms ease,
+    outline-color 120ms ease;
 }
 .btn.version-row:not(:disabled):hover {
   filter: none;
   background: var(--surface-3) !important;
   outline-color: color-mix(in srgb, var(--accent) 40%, transparent);
 }
-.btn.version-row[data-best="true"] {
+.btn.version-row[data-best='true'] {
   background: color-mix(in srgb, var(--grass) 10%, var(--surface-2)) !important;
 }
-.btn.version-row[data-selected="true"] {
+.btn.version-row[data-selected='true'] {
   background: var(--accent-tint) !important;
   outline: 2px solid var(--accent);
 }
@@ -1884,52 +2179,56 @@ html[data-theme-gradients="off"] .ni-slider::-webkit-slider-runnable-track {
 /* See-through themes. Keep after the theme and gradient options so these fills
    win over their opaque ones. Chrome stays clear so its alpha does not stack
    on top of the root's. */
-html[data-window-transparent="true"],
-html[data-window-transparent="true"] body,
-html[data-window-transparent="true"] #root {
+html[data-window-transparent='true'],
+html[data-window-transparent='true'] body,
+html[data-window-transparent='true'] #root {
   background: transparent !important;
 }
 
-html[data-window-transparent="true"] {
+html[data-window-transparent='true'] {
   --sidebar-bg: transparent;
   --chrome-top: transparent;
 }
 
-html[data-window-transparent="true"] .launcher-root {
+html[data-window-transparent='true'] .launcher-root {
   background:
-    radial-gradient(circle at 18% 12%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 28rem),
+    radial-gradient(
+      circle at 18% 12%,
+      color-mix(in srgb, var(--accent) 18%, transparent),
+      transparent 28rem
+    ),
     var(--bg) !important;
 }
 
-html[data-window-transparent="true"][data-theme-gradients="off"] .launcher-root {
+html[data-window-transparent='true'][data-theme-gradients='off'] .launcher-root {
   background: var(--bg) !important;
 }
 
-html[data-window-transparent="true"] .launcher-statusbar {
+html[data-window-transparent='true'] .launcher-statusbar {
   background: transparent !important;
 }
 
 /* Kept last: the reduced-transparency block near the top of this file is
    overridden by the later background-image rules, so restate it here too. */
 @media (prefers-reduced-transparency: reduce) {
-  html[data-window-transparent="true"] .launcher-root,
-  html[data-window-transparent="true"][data-theme-gradients="off"] .launcher-root {
+  html[data-window-transparent='true'] .launcher-root,
+  html[data-window-transparent='true'][data-theme-gradients='off'] .launcher-root {
     background: var(--bg-opaque, var(--bg)) !important;
   }
 
-  html[data-window-transparent="true"] {
+  html[data-window-transparent='true'] {
     --sidebar-bg: var(--bg-opaque, var(--sb));
     --chrome-top: var(--bg-opaque, var(--sb));
   }
 
-  html[data-window-transparent="true"] .launcher-statusbar {
+  html[data-window-transparent='true'] .launcher-statusbar {
     background: var(--bg-opaque, var(--sb)) !important;
   }
 
-  html[data-window-transparent="true"] :where(.launcher-panel, .detail-empty, .ni-dialog),
-  html[data-has-theme-bg="true"] :where(.launcher-panel, .detail-empty, .ni-dialog),
-  html[data-has-theme-bg="true"] :where(.titlebar, .statusbar),
-  html[data-has-theme-bg="true"] :where(.btn-secondary, .btn-outline, input, select, textarea) {
+  html[data-window-transparent='true'] :where(.launcher-panel, .detail-empty, .ni-dialog),
+  html[data-has-theme-bg='true'] :where(.launcher-panel, .detail-empty, .ni-dialog),
+  html[data-has-theme-bg='true'] :where(.titlebar, .statusbar),
+  html[data-has-theme-bg='true'] :where(.btn-secondary, .btn-outline, input, select, textarea) {
     background: var(--surface-opaque, var(--surface)) !important;
   }
 }

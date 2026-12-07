@@ -4,11 +4,11 @@ name: Release (Tauri)
 on:
   push:
     tags:
-      - "v*.*.*"
+      - 'v*.*.*'
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v1.1.4)"
+        description: 'Release tag (e.g. v1.1.4)'
         required: true
 
 # Build jobs only read the repository. Write access is granted to `finalize`,
@@ -61,16 +61,16 @@ jobs:
         include:
           - name: Windows x64
             platform: windows-latest
-            args: ""
+            args: ''
           - name: macOS Apple Silicon
             platform: macos-latest
-            args: ""
+            args: ''
           - name: macOS Intel
             platform: macos-15-intel
-            args: ""
+            args: ''
           - name: Linux x64
             platform: ubuntu-22.04
-            args: ""
+            args: ''
     steps:
       - uses: actions/checkout@v7
         with:

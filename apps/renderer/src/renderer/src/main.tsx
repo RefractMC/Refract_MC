@@ -34,7 +34,9 @@ router.subscribe('onResolved', (e) => {
   try {
     const path = (e?.toLocation?.pathname || '/').replace(/\/[0-9a-fA-F-]{8,}/g, '/:id')
     api.analytics.track('page_view', { page_path: path })
-  } catch { /* analytics must never break navigation */ }
+  } catch {
+    /* analytics must never break navigation */
+  }
 })
 
 declare module '@tanstack/react-router' {

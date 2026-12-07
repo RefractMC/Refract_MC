@@ -110,7 +110,16 @@ export async function searchMods(
 }
 
 export async function searchContent(opts: ModrinthSearchOptions): Promise<ModrinthSearchResult> {
-  const { query = '', projectType = 'modpack', gameVersion, loader, category, sortIndex = 'downloads', limit = 20, offset = 0 } = opts
+  const {
+    query = '',
+    projectType = 'modpack',
+    gameVersion,
+    loader,
+    category,
+    sortIndex = 'downloads',
+    limit = 20,
+    offset = 0,
+  } = opts
   const facets: string[][] = [[`project_type:${projectType}`]]
   if (gameVersion) facets.push([`versions:${gameVersion}`])
   if (loader) facets.push([`categories:${loader}`])
@@ -151,7 +160,7 @@ export async function getProjectVersions(
 }
 
 export function getPrimaryFile(version: ModrinthVersion): ModrinthFile | null {
-  return version.files.find(f => f.primary) ?? version.files[0] ?? null
+  return version.files.find((f) => f.primary) ?? version.files[0] ?? null
 }
 
 export interface ModrinthGameVersion {
@@ -164,6 +173,6 @@ export interface ModrinthGameVersion {
 export async function fetchGameVersions(): Promise<ModrinthGameVersion[]> {
   const res = await fetch(`${BASE}/tag/game_version`)
   if (!res.ok) throw new Error(`Failed to fetch game versions: ${res.status}`)
-  const all = await res.json() as ModrinthGameVersion[]
-  return all.filter(v => v.version_type === 'release')
+  const all = (await res.json()) as ModrinthGameVersion[]
+  return all.filter((v) => v.version_type === 'release')
 }

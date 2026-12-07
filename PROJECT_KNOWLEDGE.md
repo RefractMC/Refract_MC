@@ -24,20 +24,20 @@ repository: https://github.com/RefractMC/Refract_MC
 
 ## Quick facts
 
-| Item | Value |
-| --- | --- |
-| Product | Refract, an open-source Minecraft Java Edition launcher |
-| Primary runtime | Tauri 2 desktop shell with a Rust backend |
-| UI | React 19, TypeScript, Vite 8, Tailwind CSS 4 |
-| Routing and server state | TanStack Router and TanStack Query |
-| Local UI state | Zustand with localStorage persistence |
-| Monorepo | pnpm workspaces |
-| Platforms | Windows, macOS Intel/Apple Silicon, Linux |
-| License | GPL-3.0 |
-| App identity | `com.refract` |
-| Custom URL scheme | `refract://` |
-| Canonical repository | https://github.com/RefractMC/Refract_MC |
-| Website | https://refractmc.net |
+| Item                     | Value                                                   |
+| ------------------------ | ------------------------------------------------------- |
+| Product                  | Refract, an open-source Minecraft Java Edition launcher |
+| Primary runtime          | Tauri 2 desktop shell with a Rust backend               |
+| UI                       | React 19, TypeScript, Vite 8, Tailwind CSS 4            |
+| Routing and server state | TanStack Router and TanStack Query                      |
+| Local UI state           | Zustand with localStorage persistence                   |
+| Monorepo                 | pnpm workspaces                                         |
+| Platforms                | Windows, macOS Intel/Apple Silicon, Linux               |
+| License                  | GPL-3.0                                                 |
+| App identity             | `com.refract`                                           |
+| Custom URL scheme        | `refract://`                                            |
+| Canonical repository     | https://github.com/RefractMC/Refract_MC                 |
+| Website                  | https://refractmc.net                                   |
 
 The product goal is a focused launcher that owns instance organization, Minecraft installation and launch, accounts, Java runtimes, community content, worlds, screenshots, servers, skins, themes, updates, and diagnostics.
 
@@ -82,24 +82,24 @@ The most important architectural rule is: UI components call the stable `api.*` 
 
 ## Repository map
 
-| Path | Responsibility | Notes |
-| --- | --- | --- |
-| `apps/renderer` | Shared React renderer | The live UI source is nested under `src/renderer/src`. |
-| `apps/tauri` | Production desktop application | Vite host plus the Rust/Tauri backend. |
-| `packages/core` | Shared TypeScript models and helpers | Contains shared instance/content/Java types and browser-safe helpers. Rust owns native runtime behavior. |
-| `packages/plugin-api` | Minimal public plugin type contract | Interfaces exist, but no complete runtime plugin loader is present. |
-| `locales` | Translation JSON | English is the schema/fallback. Every canonical BCP 47 `<tag>.json` here is discovered as a language; values follow lexmit's marker format. |
-| `logo` | Brand and README assets | Includes icons and the current screenshot. |
-| `packaging/aur` | Arch User Repository package | Binary package consumes the stable RPM release asset. |
-| `packaging/{homebrew,scoop,chocolatey,nixpkgs}` | Upstream package submissions | Manifests and a source-built nixpkgs expression; refresh with `packaging/scripts/update-packages.py`. |
-| `packaging/msix` | Optional Windows MSIX package | Certificate-gated `makeappx`/`signtool` workflow; NSIS/MSI and updater remain authoritative. |
-| `flake.nix`, `nix/package.nix` | NixOS package and development shell | Builds the native app from source and supplies Java and Minecraft runtime libraries. |
-| `.github/workflows` | Build, audit, release, AUR, and Discord automation | CI uses Node 24 and pnpm 11. |
-| `README.md` | Product overview and public setup | Start here for users. |
-| `CONTRIBUTING.md` | Contributor rules and checks | Keep changes focused and report verification. |
-| `apps/tauri/RELEASING.md` | Release operations | Signing, publishing, and AUR automation. |
-| `.changes/`, `CHANGELOG.md` | User-visible release notes | PRs add individual entries. Release preparation collects them into a versioned section. `.github/contributor-aliases.toml` groups secondary GitHub logins under a main account for changelog credits. |
-| `SECURITY.md` | Vulnerability reporting and audit exceptions | Security reports should be private. |
+| Path                                            | Responsibility                                     | Notes                                                                                                                                                                                                 |
+| ----------------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/renderer`                                 | Shared React renderer                              | The live UI source is nested under `src/renderer/src`.                                                                                                                                                |
+| `apps/tauri`                                    | Production desktop application                     | Vite host plus the Rust/Tauri backend.                                                                                                                                                                |
+| `packages/core`                                 | Shared TypeScript models and helpers               | Contains shared instance/content/Java types and browser-safe helpers. Rust owns native runtime behavior.                                                                                              |
+| `packages/plugin-api`                           | Minimal public plugin type contract                | Interfaces exist, but no complete runtime plugin loader is present.                                                                                                                                   |
+| `locales`                                       | Translation JSON                                   | English is the schema/fallback. Every canonical BCP 47 `<tag>.json` here is discovered as a language; values follow lexmit's marker format.                                                           |
+| `logo`                                          | Brand and README assets                            | Includes icons and the current screenshot.                                                                                                                                                            |
+| `packaging/aur`                                 | Arch User Repository package                       | Binary package consumes the stable RPM release asset.                                                                                                                                                 |
+| `packaging/{homebrew,scoop,chocolatey,nixpkgs}` | Upstream package submissions                       | Manifests and a source-built nixpkgs expression; refresh with `packaging/scripts/update-packages.py`.                                                                                                 |
+| `packaging/msix`                                | Optional Windows MSIX package                      | Certificate-gated `makeappx`/`signtool` workflow; NSIS/MSI and updater remain authoritative.                                                                                                          |
+| `flake.nix`, `nix/package.nix`                  | NixOS package and development shell                | Builds the native app from source and supplies Java and Minecraft runtime libraries.                                                                                                                  |
+| `.github/workflows`                             | Build, audit, release, AUR, and Discord automation | CI uses Node 24 and pnpm 11.                                                                                                                                                                          |
+| `README.md`                                     | Product overview and public setup                  | Start here for users.                                                                                                                                                                                 |
+| `CONTRIBUTING.md`                               | Contributor rules and checks                       | Keep changes focused and report verification.                                                                                                                                                         |
+| `apps/tauri/RELEASING.md`                       | Release operations                                 | Signing, publishing, and AUR automation.                                                                                                                                                              |
+| `.changes/`, `CHANGELOG.md`                     | User-visible release notes                         | PRs add individual entries. Release preparation collects them into a versioned section. `.github/contributor-aliases.toml` groups secondary GitHub logins under a main account for changelog credits. |
+| `SECURITY.md`                                   | Vulnerability reporting and audit exceptions       | Security reports should be private.                                                                                                                                                                   |
 
 ### Important source entry points
 
@@ -242,16 +242,16 @@ does not follow symlinks or Windows reparse points.
 
 ## User-facing areas
 
-| Route | Page | Main responsibilities |
-| --- | --- | --- |
-| `/` | Library | Instances, groups, search/filter/pinning, install/launch/stop, console, crash reports, imports, external launcher sync, bulk actions, updates, activity, and playtime. |
-| `/browse/` | Browse Mods | Modrinth and CurseForge mod search, filters, details, dependency planning, install, blocked-file flow, and update checks. |
-| `/news/` | Minecraft News | Official Minecraft news fetched and sanitized by Rust. |
-| `/modpacks/` | Content | Modpacks plus resource packs, shaders, and datapacks; sources include Modrinth, CurseForge, and FTB. |
-| `/creator/` | Creator Mode | Secure Modrinth connection, per-instance listing drafts, `.mrpack` generation, project/version publishing, and moderation submission. |
-| `/skins/` | Skins | Local skin library, 3D preview, classic/slim variants, and applying to Microsoft accounts. |
-| `/account/` | Accounts | Microsoft device-code auth, offline accounts, Yggdrasil, active-account selection, session validation, skins, and capes. |
-| `/settings/` | Settings | Memory, Java, themes/layout/accent, language, launch behavior, CurseForge key, privacy, logs, links, and destructive data reset. |
+| Route        | Page           | Main responsibilities                                                                                                                                                  |
+| ------------ | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`          | Library        | Instances, groups, search/filter/pinning, install/launch/stop, console, crash reports, imports, external launcher sync, bulk actions, updates, activity, and playtime. |
+| `/browse/`   | Browse Mods    | Modrinth and CurseForge mod search, filters, details, dependency planning, install, blocked-file flow, and update checks.                                              |
+| `/news/`     | Minecraft News | Official Minecraft news fetched and sanitized by Rust.                                                                                                                 |
+| `/modpacks/` | Content        | Modpacks plus resource packs, shaders, and datapacks; sources include Modrinth, CurseForge, and FTB.                                                                   |
+| `/creator/`  | Creator Mode   | Secure Modrinth connection, per-instance listing drafts, `.mrpack` generation, project/version publishing, and moderation submission.                                  |
+| `/skins/`    | Skins          | Local skin library, 3D preview, classic/slim variants, and applying to Microsoft accounts.                                                                             |
+| `/account/`  | Accounts       | Microsoft device-code auth, offline accounts, Yggdrasil, active-account selection, session validation, skins, and capes.                                               |
+| `/settings/` | Settings       | Memory, Java, themes/layout/accent, language, launch behavior, CurseForge key, privacy, logs, links, and destructive data reset.                                       |
 
 The sidebar also owns the friends panel, account summary, Discord link, and compact/expanded state.
 World sharing is initiated from instance details. Refract resolves and installs the exact e4mc build plus required Modrinth dependencies for an existing Fabric, Forge, NeoForge, or Quilt instance, launches it, then detects the temporary `e4mc.link` address from `mc://log`. World and saved-server invites use validated `refract://join/server` deep links. Accepting an invite requires confirmation and a compatible installed instance before Quick Play launch.
@@ -261,7 +261,6 @@ Server invites can be kept as linked records. Linked records live outside Minecr
 Minecraft server-status pings share a five-second deadline across address resolution,
 connection, and I/O. The launcher validates the response packet ID and lengths before
 parsing the player counts and caps the status frame at 128 KiB.
-
 
 ## Renderer architecture
 
@@ -394,86 +393,86 @@ roots and a mock vault, never personal launcher data.
 
 ## Native backend module map
 
-| Module | Responsibility |
-| --- | --- |
-| `activity.rs` | Persistent recent activity entries. |
-| `analytics.rs` | Opt-out Google Analytics Measurement Protocol events with a generated anonymous client ID. |
-| `auth.rs` | Microsoft device-code OAuth, Xbox/XSTS/Minecraft token chain, refresh, offline accounts, Yggdrasil, and safe account records. |
-| `auth_session.rs` | Child of `auth`: bounded authentication transport, typed failure classification, per-account ownership and refresh-token persistence. |
-| `cf.rs` | CurseForge file metadata/downloads and manual blocked-file resolution. |
-| `config.rs` | Defaults, forward-compatible config merge, and generic config get/set. |
-| `content.rs` | FTB and CurseForge API proxy plus Fabric/Quilt version lookup. |
-| `creator.rs` | Secure Modrinth account connection and project/version publishing for generated `.mrpack` archives. |
-| `discord.rs` | Discord Rich Presence lifecycle for running games. |
-| `downloader.rs` | Shared verified parallel download engine and install statistics. |
-| `error.rs` | Serializable structured IPC error payloads and domain classification. |
-| `external.rs` | Prism, MultiMC, Modrinth App, ATLauncher, CurseForge, and GDLauncher discovery/link/import. |
-| `forge.rs` | Forge/NeoForge version resolution, installer extraction, libraries, and processors. |
-| `friends.rs` | Friend records and Mojang profile lookup. |
-| `gamedata.rs` | Worlds, backups/import, crash reports, logs, screenshots, and option copying. |
-| `instances.rs` | Instance CRUD, safe folder naming, registry, exports, duplication, deletion, and playtime. |
-| `java.rs` | Java detection, version requirements, managed/custom runtimes, and Adoptium downloads. |
-| `launch.rs` | Authenticated launch arguments, loader overlays, hooks, owned process watchers, checked stop/exit, logs, and Quick Play. |
-| `links.rs` | HTTPS host allowlist for external links. |
-| `log.rs` | Serialized bounded launcher log writes, shaped reads and atomic rotation. |
-| `log_privacy.rs` | Native credential/path filtering, bounded line/tail readers and output throttling. |
-| `log_share.rs` | Safe log selection, immutable expiring previews and checked mclo.gs uploads. |
-| `maintenance.rs` | Shared native-work leases and exclusive destructive-maintenance ownership. |
-| `app_updates.rs` | Native update-resource creation, safe pre-launch hook, metadata contract and network deadlines. |
-| `mc_install.rs` | Vanilla and loader installation, repair, cancellation, and progress. |
-| `modpack.rs` | Modrinth, CurseForge, FTB, and local archive modpack install/update/import. |
-| `modpack_import.rs` | Recognized local archive schemas, checked import plans and explicit plain-archive version selection. |
-| `mods.rs` | Per-instance content listing, install, toggle, delete, verify/repair, updates, profiles, and `.mrpack` export. |
-| `net.rs` | Network helper layered on the shared downloader. |
-| `operations.rs` | Per-instance native operation IDs, scoped ownership, cancellation, events and bounded in-memory history. |
-| `news.rs` | Official Minecraft news API/scrape fallback, sanitization, and URL validation. |
-| `paths.rs` | Stable data directory and shared assets/libraries/versions paths. |
-| `procutil.rs` | Platform process helpers such as hiding Windows console windows. |
-| `reset.rs` | Explicit reset policy, external-data protection, checked deletion and completion. |
-| `rules.rs` | Shared Mojang operating-system, architecture, version, feature-rule, and native-classifier evaluation. |
-| `secrets.rs` | Stronghold vault protected by a random master key stored in the OS keyring. |
-| `window_lifecycle.rs` | Native tray, close/start/game window behavior, localized menu and acknowledged quit handling. |
-| `servers.rs` | `servers.dat` NBT parsing, linked-server persistence/validation, and Minecraft server-list ping. |
-| `shortcuts.rs` | Desktop Quick Play shortcuts and command-line parsing. |
-| `skins.rs` | Local skin library plus Minecraft skin/cape APIs. |
-| `snapshots.rs` | Persistent pre-change instance snapshots, retention, safe restore, and rollback commands. |
-| `system.rs` | Total and available physical memory. |
-| `theme.rs` | Custom theme file install/list/delete and background selection. |
+| Module                | Responsibility                                                                                                                        |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `activity.rs`         | Persistent recent activity entries.                                                                                                   |
+| `analytics.rs`        | Opt-out Google Analytics Measurement Protocol events with a generated anonymous client ID.                                            |
+| `auth.rs`             | Microsoft device-code OAuth, Xbox/XSTS/Minecraft token chain, refresh, offline accounts, Yggdrasil, and safe account records.         |
+| `auth_session.rs`     | Child of `auth`: bounded authentication transport, typed failure classification, per-account ownership and refresh-token persistence. |
+| `cf.rs`               | CurseForge file metadata/downloads and manual blocked-file resolution.                                                                |
+| `config.rs`           | Defaults, forward-compatible config merge, and generic config get/set.                                                                |
+| `content.rs`          | FTB and CurseForge API proxy plus Fabric/Quilt version lookup.                                                                        |
+| `creator.rs`          | Secure Modrinth account connection and project/version publishing for generated `.mrpack` archives.                                   |
+| `discord.rs`          | Discord Rich Presence lifecycle for running games.                                                                                    |
+| `downloader.rs`       | Shared verified parallel download engine and install statistics.                                                                      |
+| `error.rs`            | Serializable structured IPC error payloads and domain classification.                                                                 |
+| `external.rs`         | Prism, MultiMC, Modrinth App, ATLauncher, CurseForge, and GDLauncher discovery/link/import.                                           |
+| `forge.rs`            | Forge/NeoForge version resolution, installer extraction, libraries, and processors.                                                   |
+| `friends.rs`          | Friend records and Mojang profile lookup.                                                                                             |
+| `gamedata.rs`         | Worlds, backups/import, crash reports, logs, screenshots, and option copying.                                                         |
+| `instances.rs`        | Instance CRUD, safe folder naming, registry, exports, duplication, deletion, and playtime.                                            |
+| `java.rs`             | Java detection, version requirements, managed/custom runtimes, and Adoptium downloads.                                                |
+| `launch.rs`           | Authenticated launch arguments, loader overlays, hooks, owned process watchers, checked stop/exit, logs, and Quick Play.              |
+| `links.rs`            | HTTPS host allowlist for external links.                                                                                              |
+| `log.rs`              | Serialized bounded launcher log writes, shaped reads and atomic rotation.                                                             |
+| `log_privacy.rs`      | Native credential/path filtering, bounded line/tail readers and output throttling.                                                    |
+| `log_share.rs`        | Safe log selection, immutable expiring previews and checked mclo.gs uploads.                                                          |
+| `maintenance.rs`      | Shared native-work leases and exclusive destructive-maintenance ownership.                                                            |
+| `app_updates.rs`      | Native update-resource creation, safe pre-launch hook, metadata contract and network deadlines.                                       |
+| `mc_install.rs`       | Vanilla and loader installation, repair, cancellation, and progress.                                                                  |
+| `modpack.rs`          | Modrinth, CurseForge, FTB, and local archive modpack install/update/import.                                                           |
+| `modpack_import.rs`   | Recognized local archive schemas, checked import plans and explicit plain-archive version selection.                                  |
+| `mods.rs`             | Per-instance content listing, install, toggle, delete, verify/repair, updates, profiles, and `.mrpack` export.                        |
+| `net.rs`              | Network helper layered on the shared downloader.                                                                                      |
+| `operations.rs`       | Per-instance native operation IDs, scoped ownership, cancellation, events and bounded in-memory history.                              |
+| `news.rs`             | Official Minecraft news API/scrape fallback, sanitization, and URL validation.                                                        |
+| `paths.rs`            | Stable data directory and shared assets/libraries/versions paths.                                                                     |
+| `procutil.rs`         | Platform process helpers such as hiding Windows console windows.                                                                      |
+| `reset.rs`            | Explicit reset policy, external-data protection, checked deletion and completion.                                                     |
+| `rules.rs`            | Shared Mojang operating-system, architecture, version, feature-rule, and native-classifier evaluation.                                |
+| `secrets.rs`          | Stronghold vault protected by a random master key stored in the OS keyring.                                                           |
+| `window_lifecycle.rs` | Native tray, close/start/game window behavior, localized menu and acknowledged quit handling.                                         |
+| `servers.rs`          | `servers.dat` NBT parsing, linked-server persistence/validation, and Minecraft server-list ping.                                      |
+| `shortcuts.rs`        | Desktop Quick Play shortcuts and command-line parsing.                                                                                |
+| `skins.rs`            | Local skin library plus Minecraft skin/cape APIs.                                                                                     |
+| `snapshots.rs`        | Persistent pre-change instance snapshots, retention, safe restore, and rollback commands.                                             |
+| `system.rs`           | Total and available physical memory.                                                                                                  |
+| `theme.rs`            | Custom theme file install/list/delete and background selection.                                                                       |
 
 ## Native API domains and events
 
 The full TypeScript contract is in `env.d.ts`; this table is the working index.
 
-| Domain | Representative operations |
-| --- | --- |
-| `analytics` | Track allowlisted events. |
-| `activity` | List and add activity. |
-| `news`, `discord`, `external` | Fetch/open trusted links. |
-| `config`, `theme`, `system`, `log` | Settings, themes, memory, and logs. |
-| `friends`, `skins` | Friend metadata and local/remote appearance. |
-| `auth` | Account CRUD, Microsoft begin/complete, validate, Yggdrasil, skins/capes. |
-| `instance` | CRUD, folders, duplicate, import/export, external discovery/link/import. |
-| `modrinth`, `curseforge`, `ftb`, `modpack`, `mods` | Browse, resolve, install, update, verify, profiles, and export. |
-| `creator` | Import a Modrinth token into Stronghold, report safe connection state, publish projects/versions, and stream progress. |
-| `mc` | Versions, loaders, Java scan, install/repair, launch/stop, worlds, logs, screenshots, servers, shortcuts. |
-| `java` | Managed runtimes, requirements, ensure/download/delete, and custom runtime paths. |
-| `operations` | List/get/cancel native operation records and subscribe to their changes. |
-| `window`, `updater` | Frameless window controls and application update lifecycle. |
+| Domain                                             | Representative operations                                                                                              |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `analytics`                                        | Track allowlisted events.                                                                                              |
+| `activity`                                         | List and add activity.                                                                                                 |
+| `news`, `discord`, `external`                      | Fetch/open trusted links.                                                                                              |
+| `config`, `theme`, `system`, `log`                 | Settings, themes, memory, and logs.                                                                                    |
+| `friends`, `skins`                                 | Friend metadata and local/remote appearance.                                                                           |
+| `auth`                                             | Account CRUD, Microsoft begin/complete, validate, Yggdrasil, skins/capes.                                              |
+| `instance`                                         | CRUD, folders, duplicate, import/export, external discovery/link/import.                                               |
+| `modrinth`, `curseforge`, `ftb`, `modpack`, `mods` | Browse, resolve, install, update, verify, profiles, and export.                                                        |
+| `creator`                                          | Import a Modrinth token into Stronghold, report safe connection state, publish projects/versions, and stream progress. |
+| `mc`                                               | Versions, loaders, Java scan, install/repair, launch/stop, worlds, logs, screenshots, servers, shortcuts.              |
+| `java`                                             | Managed runtimes, requirements, ensure/download/delete, and custom runtime paths.                                      |
+| `operations`                                       | List/get/cancel native operation records and subscribe to their changes.                                               |
+| `window`, `updater`                                | Frameless window controls and application update lifecycle.                                                            |
 
 Important native event channels:
 
-| Event | Payload purpose |
-| --- | --- |
-| `mc://progress` | Minecraft/loader install step and percentage. |
-| `mc://log` | Per-instance stdout/stderr lines. |
-| `mc://exit` | Process exit code or launch error. |
-| `java://progress` | Managed Java preparation with major, step, percent and running/succeeded/failed state. |
-| `operations://changed` | Operation ID, nullable primary instance ID, all attached public instance IDs, kind, state, cancellation request and timestamps; no account credentials or file paths. |
-| `modpack://progress` | Modpack installation phase. |
-| `modpack://done` | Installed instance ID, error, and measured statistics. |
-| `cf://blocked` | Manual CurseForge blocked-file wait/cancel status. |
-| `instance://export-progress` | ZIP or `.mrpack` export progress. |
-| `creator://progress` | Creator archive, project creation, upload, and moderation-submission progress. |
+| Event                        | Payload purpose                                                                                                                                                       |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mc://progress`              | Minecraft/loader install step and percentage.                                                                                                                         |
+| `mc://log`                   | Per-instance stdout/stderr lines.                                                                                                                                     |
+| `mc://exit`                  | Process exit code or launch error.                                                                                                                                    |
+| `java://progress`            | Managed Java preparation with major, step, percent and running/succeeded/failed state.                                                                                |
+| `operations://changed`       | Operation ID, nullable primary instance ID, all attached public instance IDs, kind, state, cancellation request and timestamps; no account credentials or file paths. |
+| `modpack://progress`         | Modpack installation phase.                                                                                                                                           |
+| `modpack://done`             | Installed instance ID, error, and measured statistics.                                                                                                                |
+| `cf://blocked`               | Manual CurseForge blocked-file wait/cancel status.                                                                                                                    |
+| `instance://export-progress` | ZIP or `.mrpack` export progress.                                                                                                                                     |
+| `creator://progress`         | Creator archive, project creation, upload, and moderation-submission progress.                                                                                        |
 
 ## Persistent data
 
@@ -714,8 +713,7 @@ Current audit exceptions:
 
 The exact active ignores live in `.github/workflows/security-audit.yml`; revisit and remove them when upstream releases allow it.
 
-JavaScript security floors live in `pnpm-workspace.yaml`. ESLint uses the patched
-`cross-spawn` 7.x line for Windows batch-file argument handling. The October 5 audit follow-up
+JavaScript security floors live in `pnpm-workspace.yaml`. The October 5 audit follow-up
 requires Seroval 1.6.8 or newer within version 1 and source-map-js 1.2.2 or newer within
 version 1; the lockfile resolves those versions without changing the router or build-tool
 versions. The full and production JavaScript audits pass. See `SECURITY.md` for the
@@ -723,19 +721,19 @@ upstream advisories and compatibility review.
 
 ## External services
 
-| Service | Use |
-| --- | --- |
-| Microsoft OAuth, Xbox Live, XSTS, Minecraft Services | Microsoft login, license/profile, token refresh, skins, and capes. |
-| Mojang metadata/CDNs | Minecraft versions, libraries, assets, profiles, and username/UUID lookup. |
-| Modrinth API/CDN | Search, content metadata, dependencies, downloads, updates, and authenticated Creator publishing. |
-| CurseForge API/CDN/site | Search, metadata, mod/modpack files, and manual restricted-download flow. |
-| FTB `api.modpacks.ch` | FTB pack search, metadata, and files. |
-| Adoptium | Managed Temurin JRE downloads. |
-| GitHub Releases | Application updater, installers, and changelog fetch. |
-| Minecraft.net news endpoints | News page. |
-| mclo.gs | User-triggered log uploads. |
-| Discord | Invite link, Rich Presence, and release webhook automation. |
-| Google Analytics Measurement Protocol | Anonymous, consent-controlled usage events in configured release builds. |
+| Service                                              | Use                                                                                               |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Microsoft OAuth, Xbox Live, XSTS, Minecraft Services | Microsoft login, license/profile, token refresh, skins, and capes.                                |
+| Mojang metadata/CDNs                                 | Minecraft versions, libraries, assets, profiles, and username/UUID lookup.                        |
+| Modrinth API/CDN                                     | Search, content metadata, dependencies, downloads, updates, and authenticated Creator publishing. |
+| CurseForge API/CDN/site                              | Search, metadata, mod/modpack files, and manual restricted-download flow.                         |
+| FTB `api.modpacks.ch`                                | FTB pack search, metadata, and files.                                                             |
+| Adoptium                                             | Managed Temurin JRE downloads.                                                                    |
+| GitHub Releases                                      | Application updater, installers, and changelog fetch.                                             |
+| Minecraft.net news endpoints                         | News page.                                                                                        |
+| mclo.gs                                              | User-triggered log uploads.                                                                       |
+| Discord                                              | Invite link, Rich Presence, and release webhook automation.                                       |
+| Google Analytics Measurement Protocol                | Anonymous, consent-controlled usage events in configured release builds.                          |
 
 ## Development workflow
 
@@ -780,6 +778,7 @@ Repository-wide helpers:
 ```sh
 pnpm lint
 pnpm format
+pnpm format:check
 pnpm audit --prod
 ```
 
@@ -814,16 +813,16 @@ python -B packaging/scripts/validate-packages.py
 
 ### Verification by change type
 
-| Change | Minimum useful verification |
-| --- | --- |
-| Renderer/UI | Renderer typecheck plus a Tauri dev smoke test; include screenshots for visible PR changes. |
-| Rust command/backend | `cargo fmt --check`, `cargo check`, relevant `cargo test`, and an end-to-end call from the UI when possible. |
-| API facade/command shape | Typecheck plus confirm command name, argument casing, result shape, and error path match Rust. |
-| Download/install/launch | Test failure/cancellation/retry as well as success; confirm no partial final files. |
-| Packaging/Tauri config | Local `pnpm build` on the relevant OS. |
-| Dependencies | Lockfile, `pnpm audit`, Rust audit implications, and CI-compatible versions. |
-| Locale | JSON validity, renderer typecheck, key parity/fallback, and visual check for overflow. |
-| Release automation | Validate YAML and reason through tag/draft/asset naming before pushing a tag. |
+| Change                   | Minimum useful verification                                                                                  |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| Renderer/UI              | Renderer typecheck plus a Tauri dev smoke test; include screenshots for visible PR changes.                  |
+| Rust command/backend     | `cargo fmt --check`, `cargo check`, relevant `cargo test`, and an end-to-end call from the UI when possible. |
+| API facade/command shape | Typecheck plus confirm command name, argument casing, result shape, and error path match Rust.               |
+| Download/install/launch  | Test failure/cancellation/retry as well as success; confirm no partial final files.                          |
+| Packaging/Tauri config   | Local `pnpm build` on the relevant OS.                                                                       |
+| Dependencies             | Lockfile, `pnpm audit`, Rust audit implications, and CI-compatible versions.                                 |
+| Locale                   | JSON validity, renderer typecheck, key parity/fallback, and visual check for overflow.                       |
+| Release automation       | Validate YAML and reason through tag/draft/asset naming before pushing a tag.                                |
 
 `pnpm --filter @refract/renderer test` compiles isolated TypeScript regression tests into
 a temporary directory and runs Node's built-in test runner, then removes the output.
@@ -832,25 +831,25 @@ tests in modules including downloader, Forge, Java, launch, modpack, filesystem 
 instance ownership and vault initialization. `pnpm check:contracts` validates locale
 types, array lengths and interpolation with English fallbacks, plus registered IPC
 command names and explicit argument objects. Dynamic payloads and event/result shapes
-still need integration coverage. Regression Checks runs lint, typecheck,
+still need integration coverage. Regression Checks runs formatting, lint, typecheck,
 renderer tests, contracts, and Rust formatting once on Linux when their
 inputs change. Native changes run `cargo test --locked` on the affected
 platforms. Those tests already compile the targets covered by `cargo check`.
 
 ## CI and release automation
 
-| Workflow | Trigger | Result |
-| --- | --- | --- |
-| `development-builds.yml` | Called by Regression Checks, or manual | Builds and verifies unsigned bundles on selected platforms. Main pushes and direct manual runs upload the artifacts for 14 days. |
-| `regression.yml` | PR to `main`, push to `main`, weekly, manual | Selects the same checks for a proposed merge and a push with the same changes. Includes native tests, Nix, unsigned bundles, and PR Dependency Review when applicable. Reports the selection and results in **CI passed**. |
-| `translation-status.yml` | Translation inputs changed on `main`, weekly, manual | Runs the pinned Lexmit writer and publishes changes as `github-actions[bot]`. |
-| `packaging.yml` | Called by Regression Checks for Nix inputs, or manual | Nix helper and flake checks, Linux ARM evaluation, and the full Linux x64 package build and sandboxed tests. |
-| `security-audit.yml` | Push to `main`, weekly, manual, release preflight | Independent pnpm and Cargo lockfile audits with the exceptions in `SECURITY.md`. |
-| `release-tauri.yml` | `v*.*.*` tag or manual | Audits the tagged lockfiles before building the signed packages, updater artifacts, and release draft. |
-| `publish-aur.yml` | Published stable release or manual | Downloads the stable RPM, updates PKGBUILD/checksum and `.SRCINFO`, then pushes `refract-launcher-bin` to AUR. |
-| `update-package-manifests.yml` | Published stable release or manual | Refreshes package hashes and opens a pull request; it never pushes package metadata directly to `main`. |
-| `build-msix.yml` | Manual, published tag | Builds and signs an optional MSIX package, then uploads it to the selected release when certificate secrets exist. |
-| `discord-changelog.yml` | Published release or manual | Posts the matching `CHANGELOG.md` section through a Discord webhook. |
+| Workflow                       | Trigger                                               | Result                                                                                                                                                                                                                     |
+| ------------------------------ | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `development-builds.yml`       | Called by Regression Checks, or manual                | Builds and verifies unsigned bundles on selected platforms. Main pushes and direct manual runs upload the artifacts for 14 days.                                                                                           |
+| `regression.yml`               | PR to `main`, push to `main`, weekly, manual          | Selects the same checks for a proposed merge and a push with the same changes. Includes native tests, Nix, unsigned bundles, and PR Dependency Review when applicable. Reports the selection and results in **CI passed**. |
+| `translation-status.yml`       | Translation inputs changed on `main`, weekly, manual  | Runs the pinned Lexmit writer and publishes changes as `github-actions[bot]`.                                                                                                                                              |
+| `packaging.yml`                | Called by Regression Checks for Nix inputs, or manual | Nix helper and flake checks, Linux ARM evaluation, and the full Linux x64 package build and sandboxed tests.                                                                                                               |
+| `security-audit.yml`           | Push to `main`, weekly, manual, release preflight     | Independent pnpm and Cargo lockfile audits with the exceptions in `SECURITY.md`.                                                                                                                                           |
+| `release-tauri.yml`            | `v*.*.*` tag or manual                                | Audits the tagged lockfiles before building the signed packages, updater artifacts, and release draft.                                                                                                                     |
+| `publish-aur.yml`              | Published stable release or manual                    | Downloads the stable RPM, updates PKGBUILD/checksum and `.SRCINFO`, then pushes `refract-launcher-bin` to AUR.                                                                                                             |
+| `update-package-manifests.yml` | Published stable release or manual                    | Refreshes package hashes and opens a pull request; it never pushes package metadata directly to `main`.                                                                                                                    |
+| `build-msix.yml`               | Manual, published tag                                 | Builds and signs an optional MSIX package, then uploads it to the selected release when certificate secrets exist.                                                                                                         |
+| `discord-changelog.yml`        | Published release or manual                           | Posts the matching `CHANGELOG.md` section through a Discord webhook.                                                                                                                                                       |
 
 `ci_plan.py` selects jobs from Git's diff of the checked-out tree against its
 base. It selects the full suite if it can't verify the diff. A later PR commit
@@ -910,7 +909,7 @@ Never commit private signing material. The updater public key in `tauri.conf.jso
 - Use defensive native path handling and preserve explicit allowlists.
 - Do not commit secrets, logs, generated build output, `.env`, or local-only files.
 - Keep lockfile changes only when dependency resolution actually changed.
-- TypeScript formatting uses no semicolons, single quotes, two-space indentation, trailing ES5 commas, and a 100-character print width.
+- Formatting uses oxfmt (`.oxfmtrc.json`): no semicolons, single quotes, two-space indentation, trailing ES5 commas, and a 100-character print width. Linting uses oxlint (`.oxlintrc.json`) with warnings treated as errors. `.githooks/pre-commit`, installed by `pnpm install` through `scripts/install-hooks.mjs`, checks the staged content with both. `CHANGELOG.md`, `routeTree.gen.ts`, locale JSON, the Scoop manifest, `translation-contributors.generated.json` and TOML files are excluded from formatting because tools write them.
 - The project documentation asks for ordinary hyphens instead of em dashes.
 - Generated `routeTree.gen.ts` should be regenerated by the TanStack Router Vite plugin rather than hand-maintained.
 - `target`, `dist`, `out`, generated Tauri schemas, logs, `.env`, and local config files are ignored.
@@ -933,18 +932,18 @@ Never commit private signing material. The updater public key in `tauri.conf.jso
 
 ## Where to make a change
 
-| Goal | Start here | Usually also inspect |
-| --- | --- | --- |
-| Add or change a page | `routes/.../index.tsx` | Sidebar, route tree generation, locale JSON, API facade. |
-| Add a native feature | New/existing Rust module | `lib.rs` registration, `api.ts`, `env.d.ts`, Tauri capabilities. |
-| Change instance schema | Core `Instance` interface | Rust instance read/write, create/edit UI, imports, modpack provenance, backward compatibility. |
-| Change install or launch | `mc_install.rs` or `launch.rs` | Downloader, Java, loader code, events, Library UI, error/log handling. |
-| Change content providers | Renderer browse/content routes | Core API types, `content.rs`, `mods.rs`, `modpack.rs`, API-key behavior. |
-| Add persisted setting | `config.rs` defaults/get/set | `env.d.ts`, Settings UI, browser fallback defaults, migration behavior. |
-| Add an event | Emitting Rust module | `api.ts` listener, `env.d.ts` callback, cleanup/unsubscribe in components. |
-| Add a locale | `locales/<tag>.json` | Nothing else to register; run `pnpm check:contracts`. |
-| Change release artifacts | `release-tauri.yml` | Tauri config, updater manifest, README links, install config, AUR workflow. |
-| Change external URLs | Calling UI/backend | `links.rs` allowlist, CSP, sanitization, and user intent. |
+| Goal                     | Start here                     | Usually also inspect                                                                           |
+| ------------------------ | ------------------------------ | ---------------------------------------------------------------------------------------------- |
+| Add or change a page     | `routes/.../index.tsx`         | Sidebar, route tree generation, locale JSON, API facade.                                       |
+| Add a native feature     | New/existing Rust module       | `lib.rs` registration, `api.ts`, `env.d.ts`, Tauri capabilities.                               |
+| Change instance schema   | Core `Instance` interface      | Rust instance read/write, create/edit UI, imports, modpack provenance, backward compatibility. |
+| Change install or launch | `mc_install.rs` or `launch.rs` | Downloader, Java, loader code, events, Library UI, error/log handling.                         |
+| Change content providers | Renderer browse/content routes | Core API types, `content.rs`, `mods.rs`, `modpack.rs`, API-key behavior.                       |
+| Add persisted setting    | `config.rs` defaults/get/set   | `env.d.ts`, Settings UI, browser fallback defaults, migration behavior.                        |
+| Add an event             | Emitting Rust module           | `api.ts` listener, `env.d.ts` callback, cleanup/unsubscribe in components.                     |
+| Add a locale             | `locales/<tag>.json`           | Nothing else to register; run `pnpm check:contracts`.                                          |
+| Change release artifacts | `release-tauri.yml`            | Tauri config, updater manifest, README links, install config, AUR workflow.                    |
+| Change external URLs     | Calling UI/backend             | `links.rs` allowlist, CSP, sanitization, and user intent.                                      |
 
 ## Working checklist for humans and AI
 
@@ -1009,6 +1008,7 @@ empty directories. The UI offers no automatic file mutations.
 ### Personal instance templates
 
 Personal instance templates store independent copies of selected game options, resource packs and servers in `instance-templates/<uuid>`. New instances may apply one template alongside a launcher preset. Worlds and launcher commands are excluded. Launcher reset removes stored templates.
+
 ### Prism and MultiMC folder imports
 
 Prism and MultiMC folder discovery previews the selected Minecraft and loader versions, additional component versions and local patch filenames. The direct folder picker opens this preview before import or link. Archive imports retain their format-specific flow.

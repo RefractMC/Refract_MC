@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Stable release tag to announce (e.g. v1.1.4)"
+        description: 'Stable release tag to announce (e.g. v1.1.4)'
         required: true
 
 permissions:

@@ -23,38 +23,45 @@ No code changes are needed. The app finds every JSON file in `locales`, lists it
    ```
 4. **Add a link back** to the root `README.md` in the translated file, placed in the same position as the language link in the root `README.md` (right below the tagline). Only link back to `English` — do not cross-link to sibling translations:
    ```html
-   <p align="center">
-     🌐 <a href="../README.md">English</a>
-   </p>
+   <p align="center">🌐 <a href="../README.md">English</a></p>
    ```
 
 ## String format
 
 ### Plain strings
+
 Just translate the text:
+
 ```json
 "play": "PLAY"
 ```
 
 ### Parameterised strings — `{{param}}`
+
 Strings containing `{{name}}` are templates. The `{{param}}` placeholder is replaced at runtime. Keep the placeholder in your translation, but you can move it to wherever it belongs grammatically:
 
 ```json
 "licenseBody": "Your Microsoft account doesn't have a Java Edition license. Purchase Minecraft to play {{name}}."
 ```
+
 → French example:
+
 ```json
 "licenseBody": "Votre compte Microsoft n'a pas de licence Java Edition. Achetez Minecraft pour jouer à {{name}}."
 ```
 
 ### `dayAbbr` - nested object
+
 One-letter (or shortest) weekday names for the playtime chart, one key per day:
+
 ```json
 "dayAbbr": { "sun": "S", "mon": "M", "tue": "T", "wed": "W", "thu": "T", "fri": "F", "sat": "S" }
 ```
 
 ### `javaVersionLabel` — nested object
+
 This entry has four keys for different Java version ranges. Translate each label:
+
 ```json
 "javaVersionLabel": {
   "v21plus": "Recommended for MC 1.20.5+",
@@ -65,22 +72,23 @@ This entry has four keys for different Java version ranges. Translate each label
 ```
 
 ### `ramGb` / `ramMb`
+
 Memory labels used in instance forms. `{{gb}}` and `{{mb}}` are the numeric values. Usually these don't need translation unless your language uses different unit abbreviations.
 
 ## Commands
 
 Run these from the repository root after `pnpm install`:
 
-| Command | What it does |
-| --- | --- |
-| `pnpm i18n:status` | Coverage for every language |
-| `pnpm i18n:missing <tag>` | List the keys a language is missing, with their English text |
-| `pnpm i18n:create <tag>` | Start a new language filled with marked English |
-| `pnpm i18n:fill <tag>` | Add marked English for keys a language is missing |
-| `pnpm i18n:translate <tag>` | Translate a language interactively |
-| `pnpm i18n:review <tag>` | Keep or edit translations whose English changed |
-| `pnpm i18n:check [tag]` | Validate English or one language |
-| `pnpm i18n:help` | Show the translator workflow |
+| Command                     | What it does                                                 |
+| --------------------------- | ------------------------------------------------------------ |
+| `pnpm i18n:status`          | Coverage for every language                                  |
+| `pnpm i18n:missing <tag>`   | List the keys a language is missing, with their English text |
+| `pnpm i18n:create <tag>`    | Start a new language filled with marked English              |
+| `pnpm i18n:fill <tag>`      | Add marked English for keys a language is missing            |
+| `pnpm i18n:translate <tag>` | Translate a language interactively                           |
+| `pnpm i18n:review <tag>`    | Keep or edit translations whose English changed              |
+| `pnpm i18n:check [tag]`     | Validate English or one language                             |
+| `pnpm i18n:help`            | Show the translator workflow                                 |
 
 ## After merging translation changes
 
@@ -101,11 +109,11 @@ pnpm i18n:presentation-check
 
 Refract reads locale files with [lexmit](https://github.com/ShulhaOleh/lexmit), which can mark a translated string with a prefix:
 
-| Value | Meaning | What the app shows |
-| --- | --- | --- |
-| `"Відкрити"` | Translated | The translation |
-| `"? Відкрити"` | Translated, but the English text changed since. Check it still fits, then remove `? ` | The translation |
-| `"! Open"` | Not translated yet, English copied as a placeholder. Replace it with your translation | English |
+| Value          | Meaning                                                                               | What the app shows |
+| -------------- | ------------------------------------------------------------------------------------- | ------------------ |
+| `"Відкрити"`   | Translated                                                                            | The translation    |
+| `"? Відкрити"` | Translated, but the English text changed since. Check it still fits, then remove `? ` | The translation    |
+| `"! Open"`     | Not translated yet, English copied as a placeholder. Replace it with your translation | English            |
 
 A translation whose `{{param}}` placeholders differ from English is also shown in English, so a broken placeholder never reaches the interface.
 

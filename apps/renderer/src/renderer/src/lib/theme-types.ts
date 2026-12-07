@@ -6,14 +6,14 @@ export interface ThemeColors {
   'text-primary': string
   'text-secondary': string
   'text-muted': string
-  'accent': string
+  accent: string
   'accent-hover': string
   'accent-fg': string
-  'success': string
-  'warning': string
-  'error': string
-  'border': string
-  'radius': string
+  success: string
+  warning: string
+  error: string
+  border: string
+  radius: string
 }
 
 export interface LayoutConfig {

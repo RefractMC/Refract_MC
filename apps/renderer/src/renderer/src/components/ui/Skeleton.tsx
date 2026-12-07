@@ -1,24 +1,54 @@
 import React from 'react'
 
 /** Shimmering placeholder block (see `.sk` in globals.css). */
-export function Skeleton({ w, h, r, style }: {
+export function Skeleton({
+  w,
+  h,
+  r,
+  style,
+}: {
   w?: number | string
   h?: number | string
   r?: number | string
   style?: React.CSSProperties
 }) {
-  return <div className="sk" aria-hidden style={{ width: w, height: h, borderRadius: r, ...style }} />
+  return (
+    <div className="sk" aria-hidden style={{ width: w, height: h, borderRadius: r, ...style }} />
+  )
 }
 
 /** Placeholder for the mod/modpack browse grids — mirrors the card layout. */
 export function CardGridSkeleton({ count = 12 }: { count?: number }) {
   return (
-    <div aria-hidden style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 10 }}>
+    <div
+      aria-hidden
+      style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+        gap: 10,
+      }}
+    >
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} style={{ background: 'var(--surface)', border: '1px solid var(--border-r)', borderRadius: 'var(--radius-md)' }}>
+        <div
+          key={i}
+          style={{
+            background: 'var(--surface)',
+            border: '1px solid var(--border-r)',
+            borderRadius: 'var(--radius-md)',
+          }}
+        >
           <div style={{ padding: '14px 14px 10px', display: 'flex', gap: 12 }}>
             <Skeleton w={64} h={64} />
-            <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 4 }}>
+            <div
+              style={{
+                flex: 1,
+                minWidth: 0,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 8,
+                paddingTop: 4,
+              }}
+            >
               <Skeleton w={`${62 + ((i * 13) % 25)}%`} h={14} />
               <Skeleton w="45%" h={11} />
             </div>

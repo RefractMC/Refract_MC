@@ -16,21 +16,25 @@ interface Props {
 export function SkinViewer3DLazy(props: Props) {
   const t = useT()
   return (
-    <Suspense fallback={
-      <div style={{
-        width: props.width ?? 180,
-        height: props.height ?? 280,
-        background: 'var(--surface-2)',
-        borderRadius: 'var(--radius-sm)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        color: 'var(--ink-4)',
-        fontSize: 11,
-      }}>
-        {t.home.loading}
-      </div>
-    }>
+    <Suspense
+      fallback={
+        <div
+          style={{
+            width: props.width ?? 180,
+            height: props.height ?? 280,
+            background: 'var(--surface-2)',
+            borderRadius: 'var(--radius-sm)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: 'var(--ink-4)',
+            fontSize: 11,
+          }}
+        >
+          {t.home.loading}
+        </div>
+      }
+    >
       <SkinViewer3D {...props} />
     </Suspense>
   )

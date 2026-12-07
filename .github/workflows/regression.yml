@@ -117,6 +117,8 @@ jobs:
           cache: pnpm
       - if: fromJSON(needs.plan.outputs.plan).javascript
         run: pnpm install --frozen-lockfile
+      - if: contains(fromJSON(needs.plan.outputs.plan).static, 'format')
+        run: pnpm format:check
       - if: contains(fromJSON(needs.plan.outputs.plan).static, 'lint')
         run: pnpm lint
       - if: contains(fromJSON(needs.plan.outputs.plan).static, 'typecheck')
