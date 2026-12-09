@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { parseTargetValue, PENDING_PREFIX, UNTRANSLATED_PREFIX } from '@shulha/lexmit/runtime'
+import { parseTargetValue, PENDING_PREFIX, UNTRANSLATED_PREFIX } from '@lexmit/lexmit/runtime'
 import ts from 'typescript'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')

@@ -25,7 +25,7 @@
     "prepare": "node scripts/install-hooks.mjs"
   },
   "devDependencies": {
-    "@shulha/lexmit": "0.3.0",
+    "@lexmit/lexmit": "0.5.0",
     "oxfmt": "^0.81.0",
     "oxlint": "^1.96.0",
     "typescript": "^5.9.3"

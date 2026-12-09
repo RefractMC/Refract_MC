@@ -3,7 +3,7 @@ import {
   parseTargetValue,
   usableTargetText,
   type TargetValue,
-} from '@shulha/lexmit/runtime'
+} from '@lexmit/lexmit/runtime'
 import enJson from '@locales/en.json'
 import { isCanonicalLocaleTag } from '@/lib/locale-match'
 
@@ -121,4 +121,4 @@ export function localeCoverage(id: string): LocaleCoverage {
 }
 
 /** The language's name in that language, for the picker and the status dialog. */
-export { localeNativeName } from '@shulha/lexmit/runtime'
+export { localeNativeName } from '@lexmit/lexmit/runtime'
