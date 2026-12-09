@@ -18,4 +18,4 @@ jobs:
     if: github.ref == 'refs/heads/main'
     permissions:
       contents: write
-    uses: ShulhaOleh/lexmit/.github/workflows/translation-status.yml@64f2e497c9a949eefc48523bcb007dcf3c2ce947 # v0.3.0
+    uses: lexmit/lexmit/.github/workflows/translation-status.yml@64f2e497c9a949eefc48523bcb007dcf3c2ce947 # v0.3.0

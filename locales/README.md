@@ -107,7 +107,7 @@ pnpm i18n:presentation-check
 
 ## Translation markers
 
-Refract reads locale files with [lexmit](https://github.com/ShulhaOleh/lexmit), which can mark a translated string with a prefix:
+Refract reads locale files with [lexmit](https://github.com/lexmit/lexmit), which can mark a translated string with a prefix:
 
 | Value          | Meaning                                                                               | What the app shows |
 | -------------- | ------------------------------------------------------------------------------------- | ------------------ |
