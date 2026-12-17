@@ -377,6 +377,7 @@ function createBrowserApi(): RefractAPI {
       },
     },
     theme: {
+      setStartupBackground: async () => undefined,
       list: async () => [],
       install: async () => {
         throw new Error('Theme import is available in the desktop app.')
@@ -1213,6 +1214,8 @@ function createTauriApi(): RefractAPI {
     },
     theme: {
       ...base.theme,
+      setStartupBackground: (id, background) =>
+        tinvoke('theme_set_startup_background', { id, background }) as Promise<void>,
       list: (() => tinvoke('theme_list')) as RefractAPI['theme']['list'],
       install: ((sourcePath: string) =>
         tinvoke('theme_install', { sourcePath })) as RefractAPI['theme']['install'],
@@ -2194,6 +2197,7 @@ export const supportsFilePicker = isTauri
 
 /** True when the native window can be created see-through. */
 export const supportsWindowTransparency = isTauri
+export const themeAtStartup = isTauri && window.__REFRACT_THEME_AT_STARTUP__ === true
 
 /** True when the active runtime can send analytics events. */
 export const analyticsAvailable = true

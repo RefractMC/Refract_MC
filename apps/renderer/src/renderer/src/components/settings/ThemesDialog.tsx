@@ -3,9 +3,9 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { Button } from '@/components/ui/Button'
 import { useT } from '@/i18n'
 import { useThemeStore } from '@/stores/theme'
-import { api, supportsFilePicker } from '@/lib/api'
+import { api, supportsFilePicker, themeAtStartup } from '@/lib/api'
 import type { ThemeColors, ThemeDefinition } from '@/lib/theme-types'
-import { formatHexAlpha, parseHexAlpha } from '@/lib/theme-color'
+import { colorAlpha, formatHexAlpha, parseHexAlpha } from '@/lib/theme-color'
 import darkTheme from '@/lib/themes/dark.json'
 import lightTheme from '@/lib/themes/light.json'
 
@@ -80,6 +80,7 @@ export function ThemesDialog({ open, onOpenChange }: Props) {
   const removeCustomTheme = useThemeStore((s) => s.removeCustomTheme)
   const backgroundInputRef = useRef<HTMLInputElement>(null)
   const transparencyActive = api.window.transparencyActive()
+  const needsRestart = themeAtStartup && !transparencyActive
   const blurAvailable = transparencyActive && api.window.blurAvailable()
 
   const builtins = useMemo(() => [darkTheme as ThemeDefinition, lightTheme as ThemeDefinition], [])
@@ -298,6 +299,11 @@ export function ThemesDialog({ open, onOpenChange }: Props) {
               )}
             </div>
 
+            {!creating && needsRestart && colorAlpha(activeTheme.colors['bg-base']) < 1 && (
+              <div className="theme-section-note" role="status">
+                {t.themes.transparencyRestart}
+              </div>
+            )}
             {!creating ? (
               <div className="theme-card-grid">
                 {builtins.map((t) => (
@@ -388,7 +394,9 @@ export function ThemesDialog({ open, onOpenChange }: Props) {
                 <div className="theme-section-note">
                   {transparencyActive
                     ? t.themes.transparencyHint
-                    : t.themes.transparencyUnavailable}
+                    : needsRestart
+                      ? t.themes.transparencyRestart
+                      : t.themes.transparencyUnavailable}
                 </div>
 
                 <label className="theme-option-row">

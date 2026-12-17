@@ -1197,6 +1197,7 @@
     "blur": "Blur {{px}}px",
     "alpha": "Alpha {{p}}%",
     "transparencyHint": "Lower the Background alpha to let the desktop show through the window. Surface alpha makes panels see-through.",
+    "transparencyRestart": "Restart Refract to see the desktop through this theme. Window transparency must be on in Settings.",
     "transparencyUnavailable": "The window isn't see-through right now, so alpha only blends colors inside the launcher. Check Window transparency in Settings.",
     "windowBlur": "Blur behind window",
     "windowBlurDesc": "Blur the desktop that shows through a see-through background instead of showing it sharply.",

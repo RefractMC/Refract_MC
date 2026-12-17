@@ -1,9 +1,6 @@
-//! Transparency can only be chosen when a native window is created, so the main
-//! window is created transparent and themes switch it live. Opaque themes still
-//! paint opaque backgrounds, so they look exactly as before. Some systems render
-//! transparent windows incorrectly; the `windowTransparency` setting (applied on
-//! the next start) and `REFRACT_DISABLE_WINDOW_TRANSPARENCY` give them an
-//! ordinary window.
+//! Transparency is fixed at window creation. On Linux an RGBA window forces
+//! GTK to read frames back through the CPU, so only request one when needed.
+//! Other platforms keep live switching between opaque and see-through themes.
 
 use serde_json::Value;
 use tauri::{App, AppHandle, Manager, WebviewWindowBuilder};
@@ -29,7 +26,16 @@ pub fn create_main_window(app: &App) -> Result<(), Box<dyn std::error::Error>> {
         .ok_or("The main window is missing from the application configuration.")?;
     let mut builder = WebviewWindowBuilder::from_config(app.handle(), window_config)?;
     let config = crate::config::read().ok();
-    if transparency_allowed(std::env::var(DISABLE_ENV).ok().as_deref(), config.as_ref()) {
+    let allowed = transparency_allowed(std::env::var(DISABLE_ENV).ok().as_deref(), config.as_ref());
+    #[cfg(target_os = "linux")]
+    let allowed = {
+        builder = builder.initialization_script("window.__REFRACT_THEME_AT_STARTUP__ = true;");
+        allowed
+            && config.as_ref().is_some_and(|config| {
+                theme_needs_transparency(config, || crate::theme::theme_list().unwrap_or_default())
+            })
+    };
+    if allowed {
         builder = builder
             .transparent(true)
             .initialization_script(TRANSPARENT_INIT_SCRIPT);
@@ -47,6 +53,46 @@ fn transparency_allowed(disable: Option<&str>, config: Option<&Value>) -> bool {
         .and_then(Value::as_bool)
         .unwrap_or(true);
     env_allows && setting_allows
+}
+
+#[cfg(target_os = "linux")]
+fn theme_needs_transparency(config: &Value, load_themes: impl FnOnce() -> Vec<Value>) -> bool {
+    let Some(id) = config["activeThemeId"].as_str() else {
+        return false;
+    };
+    if matches!(id, "" | "dark" | "light" | "system") {
+        return false;
+    }
+
+    // The editor stores themes in WebView storage. Prefer its matching snapshot
+    // over a potentially older installed file with the same ID.
+    let snapshot = &config["startupTheme"];
+    if snapshot["id"] == id {
+        return snapshot["background"]
+            .as_str()
+            .is_some_and(has_translucent_alpha);
+    }
+    load_themes()
+        .iter()
+        .find(|theme| theme["id"] == id)
+        .and_then(|theme| theme["colors"]["bg-base"].as_str())
+        .is_some_and(has_translucent_alpha)
+}
+
+/// Match colorAlpha in theme-color.ts. Only #RGBA and #RRGGBBAA carry alpha.
+#[cfg(target_os = "linux")]
+fn has_translucent_alpha(color: &str) -> bool {
+    let Some(digits) = color.trim().strip_prefix('#') else {
+        return false;
+    };
+    if !digits.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return false;
+    }
+    match digits.len() {
+        4 => !digits[3..].eq_ignore_ascii_case("f"),
+        8 => !digits[6..].eq_ignore_ascii_case("ff"),
+        _ => false,
+    }
 }
 
 /// `blur` turns the platform's blur-behind material on or off; without it the
@@ -170,5 +216,53 @@ mod tests {
             Some("1"),
             Some(&json!({ "windowTransparency": true }))
         ));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn only_valid_hex_with_non_opaque_alpha_is_translucent() {
+        for color in ["#abc0", " #AbCe ", "#12345600", "#ABCDEFfE"] {
+            assert!(has_translucent_alpha(color), "{color}");
+        }
+        for color in [
+            "#abc",
+            "#abcF",
+            "#123456",
+            "#123456Ff",
+            "abcd",
+            "#xyz0",
+            "#1234567",
+            "#abcé00",
+            "rgba(0,0,0,0)",
+            "",
+        ] {
+            assert!(!has_translucent_alpha(color), "{color}");
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn only_the_selected_custom_background_enables_transparency() {
+        for id in [json!("dark"), json!("light"), json!("system"), Value::Null] {
+            assert!(!theme_needs_transparency(
+                &json!({"activeThemeId": id}),
+                || panic!()
+            ));
+        }
+        let mut config = json!({"activeThemeId": "glass"});
+        let themes = || {
+            vec![
+                json!({"id": "solid", "colors": {"bg-base": "#000"}}),
+                json!({"id": "glass", "colors": {"bg-base": "#0008"}}),
+            ]
+        };
+        assert!(!theme_needs_transparency(&config, Vec::new));
+        assert!(theme_needs_transparency(&config, themes));
+        config["startupTheme"] = json!({"id": "glass", "background": "#123456ff"});
+        assert!(!theme_needs_transparency(&config, themes));
+        config["startupTheme"]["background"] = json!("#12345680");
+        assert!(theme_needs_transparency(&config, Vec::new));
+        config["activeThemeId"] = json!("solid");
+        assert!(!theme_needs_transparency(&config, themes));
     }
 }

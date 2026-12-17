@@ -18,6 +18,8 @@ mod instances;
 mod java;
 mod launch;
 mod links;
+#[cfg(target_os = "linux")]
+mod linux_webkit;
 mod loader_profiles;
 mod log;
 mod log_privacy;
@@ -50,11 +52,7 @@ mod window_lifecycle;
 /// registered here; the renderer calls them via `invoke(...)`.
 pub fn run() {
     #[cfg(target_os = "linux")]
-    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none()
-        && std::env::var_os("WEBKIT_DMABUF_RENDERER_FORCE_SHM").is_none()
-    {
-        std::env::set_var("WEBKIT_DMABUF_RENDERER_FORCE_SHM", "1");
-    }
+    linux_webkit::configure_frame_transport();
 
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
@@ -140,6 +138,8 @@ pub fn run() {
             config::config_get,
             config::config_set,
             theme::theme_list,
+            #[cfg(target_os = "linux")]
+            theme::theme_set_startup_background,
             theme::theme_install,
             theme::theme_delete,
             theme::theme_browse_background_image,

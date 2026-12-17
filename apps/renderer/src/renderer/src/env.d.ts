@@ -44,6 +44,7 @@ declare global {
   const __APP_UPDATER_ENABLED__: boolean
   interface Window {
     // Injected natively, and only when the main window was created transparent.
+    __REFRACT_THEME_AT_STARTUP__?: boolean
     __REFRACT_WINDOW_TRANSPARENT__?: boolean
     // Injected with the flag above where the platform offers a blur-behind material.
     __REFRACT_WINDOW_BLUR__?: boolean
@@ -263,6 +264,7 @@ declare global {
         }>
       }
       theme: {
+        setStartupBackground: (id: string, background: string) => Promise<void>
         list: () => Promise<import('@/lib/theme-types').ThemeDefinition[]>
         install: (sourcePath: string) => Promise<import('@/lib/theme-types').ThemeDefinition>
         delete: (fileName: string) => Promise<void>

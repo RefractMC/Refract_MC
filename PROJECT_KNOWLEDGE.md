@@ -119,15 +119,15 @@ The most important architectural rule is: UI components call the stable `api.*` 
 ### Startup
 
 1. Tauri creates a maximized, centered, frameless `1280 x 800` main window with a `900 x 600` minimum.
-   The window is declared in `tauri.conf.json` with `create: false` and built transparent in
-   `window_appearance.rs` from that config, so see-through themes can switch live (see Themes).
+   The window is declared in `tauri.conf.json` with `create: false` and built in
+   `window_appearance.rs`, which chooses transparency at startup (see Themes).
    The window starts hidden while native initialization creates a localized Show/Quit tray menu.
    It stays in the tray only when both `startMinimized` and `minimizeToTray` are enabled;
    otherwise it is shown. A missing tray uses taskbar minimization for background startup.
 2. The single-instance plugin focuses the existing window when a second process starts.
 3. Deep links, dialogs, and updater plugins are registered. Refract's native
    lifecycle commands own quit and update restart behavior.
-4. Linux requests WebKitGTK's shared-memory renderer transport by default to avoid hardware DMA-BUF freezes while keeping accelerated compositing available where supported. Explicit `WEBKIT_DISABLE_DMABUF_RENDERER` or `WEBKIT_DMABUF_RENDERER_FORCE_SHM` environment variables take precedence.
+4. On Linux, `linux_webkit.rs` leaves GPU buffers available on Wayland with runtime WebKitGTK 2.54.2 or newer. It requests shared memory on X11 or older WebKitGTK for compatibility. Explicit `WEBKIT_DISABLE_DMABUF_RENDERER` or `WEBKIT_DMABUF_RENDERER_FORCE_SHM` environment variables take precedence.
 5. Analytics initializes, but sends nothing if the build has no `GA_API_SECRET` or the user opted out.
 6. A blocking worker attempts recovery of interrupted instance updates/restores before Quick Play launches. Pending recovery blocks guarded mutations and launches, including alternate instance IDs that share the affected folders. Failed recovery can be retried from the global recovery notice.
 7. React initializes error logging and the persisted theme, then mounts a hash router and Query client.
@@ -302,7 +302,9 @@ parsing the player counts and caps the status frame at 128 KiB.
 - The theme engine translates theme JSON into CSS variables.
 - Custom theme JSON files are stored natively under the data directory's `themes` folder.
 - Theme colors accept `#RRGGBBAA`; opaque colors keep the `#RRGGBB` form, so existing themes are unchanged. The editor adds a 0-100% alpha slider to every color.
-- A Background (`bg-base`) alpha below 100% makes the window see-through, live and without a restart. The main window and webview are created transparent unless the `windowTransparency` config setting (default `true`, applied on the next start, kept by Settings reset) or `REFRACT_DISABLE_WINDOW_TRANSPARENCY=1` turns it off for systems that render it incorrectly; opaque themes still paint opaque backgrounds, so they look as before. Initialization-script flags report native support (`api.window.transparencyActive()`, `api.window.blurAvailable()`), and the theme engine then sets `html[data-window-transparent]` and calls `window_set_backdrop(blur, dark)`. By default the window is clear and the desktop shows through sharply. A theme's optional `windowBlur` adds a blur-behind material: Acrylic on Windows 11 22H2+ (build 22523), plain blur on older Windows, vibrancy on macOS; on Windows `dark` sets the window's dark-mode attribute so the Acrylic tint matches the theme. Mica is not used because it is opaque and never shows the desktop. Linux has no blur API and relies on the compositor. macOS builds enable Tauri's `macos-private-api`, which rules out Mac App Store distribution.
+- Windows and macOS create transparent windows so themes can switch live. On Linux, GTK can read frames back through the CPU for transparent windows, so only a selected theme with Background (`bg-base`) alpha below 100% starts transparent. Switching from an opaque window to a see-through theme requires a restart. The `windowTransparency` setting (default `true`, applied on next start, kept by Settings reset) and `REFRACT_DISABLE_WINDOW_TRANSPARENCY=1` can disable transparency on all platforms.
+- On Linux, `theme_set_startup_background` mirrors the renderer's selection to `activeThemeId` and `startupTheme` (ID and background only) in config on initialization and theme changes. Editor themes live in WebView storage, unavailable before window creation. Startup uses the matching snapshot or looks up an installed JSON theme by ID. Built-ins, missing data and invalid colors default to opaque. Reset clears the snapshot. Users upgrading from 1.5.1 or earlier with a see-through editor theme get one opaque start, because the snapshot is first written during that start.
+- Initialization-script flags report native support (`api.window.transparencyActive()`, `api.window.blurAvailable()`), and the theme engine then sets `html[data-window-transparent]` and calls `window_set_backdrop(blur, dark)`. By default the window is clear and the desktop shows through sharply. A theme's optional `windowBlur` adds a blur-behind material: Acrylic on Windows 11 22H2+ (build 22523), plain blur on older Windows, vibrancy on macOS; on Windows `dark` sets the window's dark-mode attribute so the Acrylic tint matches the theme. Mica is not used because it is opaque and never shows the desktop. Linux has no blur API and relies on the compositor. macOS builds enable Tauri's `macos-private-api`, which rules out Mac App Store distribution.
 - `prefers-reduced-transparency` forces solid root, chrome and panel fills through the engine's `--bg-opaque` and `--surface-opaque` variables.
 - The persisted accent override is reapplied to built-in themes.
 - Global tokens and compatibility styles live in `styles/globals.css`.
