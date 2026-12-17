@@ -124,6 +124,7 @@ pub fn run() {
             app_updates::updater_download,
             app_updates::updater_install,
             window_lifecycle::window_request_quit,
+            window_lifecycle::window_request_restart,
             window_lifecycle::window_quit_ack,
             window_lifecycle::window_quit_finish,
             window_lifecycle::window_cancel_exit,

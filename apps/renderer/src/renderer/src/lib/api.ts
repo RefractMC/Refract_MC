@@ -454,6 +454,7 @@ function createBrowserApi(): RefractAPI {
     },
     window: {
       quit: async () => {},
+      restart: async () => window.location.reload(),
       setTrayLabels: async () => {},
       onError: () => () => {},
       minimize: () => undefined,
@@ -2056,6 +2057,9 @@ function createTauriApi(): RefractAPI {
     // so these drive the native window via Tauri's window API.
     window: {
       ...base.window,
+      restart: async () => {
+        await tinvoke('window_request_restart')
+      },
       quit: async (skipUpdate = false) => {
         await tinvoke('window_request_quit', { skipUpdate })
       },

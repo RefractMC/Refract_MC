@@ -11,6 +11,7 @@ import lightTheme from '@/lib/themes/light.json'
 
 interface Props {
   open: boolean
+  windowTransparency: boolean | undefined
   onOpenChange: (open: boolean) => void
 }
 
@@ -69,7 +70,37 @@ function sliderStyle(value: number, min: number, max: number): CSSProperties {
   return { '--fill': `${Math.max(0, Math.min(100, fill))}%` } as CSSProperties
 }
 
-export function ThemesDialog({ open, onOpenChange }: Props) {
+function RestartThemeButton({ theme }: { theme: ThemeDefinition }) {
+  const t = useT()
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function restart(button: HTMLButtonElement) {
+    setPending(true)
+    setError(null)
+    try {
+      await api.theme.setStartupBackground(theme.id, theme.colors['bg-base'])
+      // The user may have opened the editor or changed themes during the write.
+      if (!button.isConnected || useThemeStore.getState().activeTheme !== theme) return
+      await api.window.restart()
+    } catch {
+      setError(t.themes.restartFailed)
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <>
+      <Button size="sm" disabled={pending} onClick={(event) => restart(event.currentTarget)}>
+        {t.titleBar.restartNow}
+      </Button>
+      {error && <span>{error}</span>}
+    </>
+  )
+}
+
+export function ThemesDialog({ open, onOpenChange, windowTransparency }: Props) {
   const t = useT()
   const activeThemeId = useThemeStore((s) => s.activeThemeId)
   const activeTheme = useThemeStore((s) => s.activeTheme)
@@ -80,7 +111,6 @@ export function ThemesDialog({ open, onOpenChange }: Props) {
   const removeCustomTheme = useThemeStore((s) => s.removeCustomTheme)
   const backgroundInputRef = useRef<HTMLInputElement>(null)
   const transparencyActive = api.window.transparencyActive()
-  const needsRestart = themeAtStartup && !transparencyActive
   const blurAvailable = transparencyActive && api.window.blurAvailable()
 
   const builtins = useMemo(() => [darkTheme as ThemeDefinition, lightTheme as ThemeDefinition], [])
@@ -101,6 +131,27 @@ export function ThemesDialog({ open, onOpenChange }: Props) {
     activeTheme.disableGradients ?? false
   )
   const [draftWindowBlur, setDraftWindowBlur] = useState(activeTheme.windowBlur ?? false)
+
+  const colors = creating ? draftColors : activeTheme.colors
+  const seeThrough = colorAlpha(colors['bg-base']) < 1
+
+  function renderRestartNote() {
+    if (!themeAtStartup || seeThrough === transparencyActive) return null
+    if (seeThrough && windowTransparency === undefined) return null
+    const disabled = seeThrough && !windowTransparency
+    const message = disabled
+      ? t.themes.transparencyUnavailable
+      : seeThrough
+        ? t.themes.transparencyRestart
+        : t.themes.opaqueRestart
+
+    return (
+      <div className="theme-section-note flex flex-wrap items-center gap-2" role="status">
+        <span>{message}</span>
+        {!creating && !disabled && <RestartThemeButton key={activeTheme.id} theme={activeTheme} />}
+      </div>
+    )
+  }
 
   function selectBuiltin(id: 'dark' | 'light') {
     applyBuiltin(id)
@@ -299,11 +350,7 @@ export function ThemesDialog({ open, onOpenChange }: Props) {
               )}
             </div>
 
-            {!creating && needsRestart && colorAlpha(activeTheme.colors['bg-base']) < 1 && (
-              <div className="theme-section-note" role="status">
-                {t.themes.transparencyRestart}
-              </div>
-            )}
+            {!creating && renderRestartNote()}
             {!creating ? (
               <div className="theme-card-grid">
                 {builtins.map((t) => (
@@ -374,6 +421,7 @@ export function ThemesDialog({ open, onOpenChange }: Props) {
                           />
                           <span className="theme-color-value">{Math.round(alpha * 100)}%</span>
                         </div>
+                        {key === 'bg-base' && renderRestartNote()}
                       </div>
                     )
                   })}
@@ -391,13 +439,13 @@ export function ThemesDialog({ open, onOpenChange }: Props) {
                     />
                   </label>
                 </div>
-                <div className="theme-section-note">
-                  {transparencyActive
-                    ? t.themes.transparencyHint
-                    : needsRestart
-                      ? t.themes.transparencyRestart
+                {(!themeAtStartup || (transparencyActive && seeThrough)) && (
+                  <div className="theme-section-note">
+                    {transparencyActive
+                      ? t.themes.transparencyHint
                       : t.themes.transparencyUnavailable}
-                </div>
+                  </div>
+                )}
 
                 <label className="theme-option-row">
                   <input

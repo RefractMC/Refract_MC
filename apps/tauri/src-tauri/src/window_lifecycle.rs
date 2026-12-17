@@ -44,6 +44,7 @@ enum ExitPhase {
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum ExitIntent {
     Quit,
+    Restart,
     Update,
 }
 
@@ -51,7 +52,7 @@ impl QuitRequest {
     fn acknowledge(&mut self, id: &str) -> Result<(), String> {
         if self.request_id != id
             || self.phase != ExitPhase::Waiting
-            || self.intent != ExitIntent::Quit
+            || self.intent == ExitIntent::Update
         {
             return Err("This quit request is no longer active.".into());
         }
@@ -61,7 +62,7 @@ impl QuitRequest {
     fn claim_finish(&mut self, id: &str) -> bool {
         if self.request_id == id
             && self.phase == ExitPhase::Ready
-            && self.intent == ExitIntent::Quit
+            && self.intent != ExitIntent::Update
         {
             self.phase = ExitPhase::Exiting;
             return true;
@@ -71,7 +72,7 @@ impl QuitRequest {
     fn claim_fallback(&mut self, id: &str) -> bool {
         if self.request_id == id
             && self.phase == ExitPhase::Waiting
-            && self.intent == ExitIntent::Quit
+            && self.intent != ExitIntent::Update
         {
             self.phase = ExitPhase::Exiting;
             return true;
@@ -81,7 +82,7 @@ impl QuitRequest {
     fn prepare_update(&mut self, id: &str) -> Result<(), String> {
         if self.request_id != id
             || self.phase != ExitPhase::Ready
-            || self.intent != ExitIntent::Quit
+            || self.intent == ExitIntent::Update
         {
             return Err("This update request is no longer active.".into());
         }
@@ -485,10 +486,10 @@ pub fn game_exited(app: &AppHandle, operation_id: &str) {
 }
 
 fn request_quit(app: &AppHandle) {
-    let _ = begin_quit(app, false);
+    let _ = begin_quit(app, ExitIntent::Quit, false);
 }
 
-fn begin_quit(app: &AppHandle, skip_update: bool) -> Result<(), String> {
+fn begin_quit(app: &AppHandle, intent: ExitIntent, skip_update: bool) -> Result<(), String> {
     let state = app.state::<Lifecycle>();
     let mut pending = state
         .quit
@@ -506,7 +507,7 @@ fn begin_quit(app: &AppHandle, skip_update: bool) -> Result<(), String> {
         request_id: uuid::Uuid::new_v4().to_string(),
         skip_update,
         phase: ExitPhase::Waiting,
-        intent: ExitIntent::Quit,
+        intent,
         _maintenance: Arc::new(maintenance),
     };
     *pending = Some(request.clone());
@@ -532,7 +533,7 @@ fn begin_quit(app: &AppHandle, skip_update: bool) -> Result<(), String> {
                     .is_some_and(|p| p.claim_fallback(&request_id))
             });
         if no_ack {
-            finish_exit(&app);
+            finish_exit(&app, intent);
         }
     });
     Ok(())
@@ -540,7 +541,15 @@ fn begin_quit(app: &AppHandle, skip_update: bool) -> Result<(), String> {
 
 #[tauri::command]
 pub fn window_request_quit(app: AppHandle, skip_update: Option<bool>) -> Result<(), String> {
-    begin_quit(&app, skip_update.unwrap_or(false))
+    begin_quit(&app, ExitIntent::Quit, skip_update.unwrap_or(false))
+}
+
+#[tauri::command]
+pub fn window_request_restart(app: AppHandle) -> Result<(), String> {
+    if !cfg!(target_os = "linux") {
+        return Err("Window restart is only available on Linux.".into());
+    }
+    begin_quit(&app, ExitIntent::Restart, false)
 }
 
 #[tauri::command]
@@ -573,17 +582,15 @@ pub fn window_quit_ack(app: AppHandle, request_id: String) -> Result<(), String>
 
 #[tauri::command]
 pub fn window_quit_finish(app: AppHandle, request_id: String) -> Result<(), String> {
-    let valid = app
+    let intent = app
         .state::<Lifecycle>()
         .quit
         .lock()
         .map_err(|_| "Window state is unavailable.")?
         .as_mut()
-        .is_some_and(|request| request.claim_finish(&request_id));
-    if !valid {
-        return Err("This quit request is no longer active.".into());
-    }
-    finish_exit(&app);
+        .and_then(|request| request.claim_finish(&request_id).then_some(request.intent))
+        .ok_or("This quit request is no longer active.")?;
+    finish_exit(&app, intent);
     Ok(())
 }
 
@@ -639,11 +646,15 @@ pub fn window_cancel_exit(app: AppHandle, request_id: String) -> Result<bool, St
     Ok(true)
 }
 
-fn finish_exit(app: &AppHandle) {
+fn finish_exit(app: &AppHandle, intent: ExitIntent) {
     app.state::<Lifecycle>()
         .allow_exit
         .store(true, Ordering::SeqCst);
-    app.exit(0);
+    if intent == ExitIntent::Restart {
+        app.request_restart();
+    } else {
+        app.exit(0);
+    }
 }
 
 /// Route OS/application-menu Quit through the same updater-aware path. Explicit
@@ -755,6 +766,21 @@ mod tests {
             intent: ExitIntent::Quit,
             _maintenance: Arc::new(crate::maintenance::isolated_exclusive()),
         }
+    }
+
+    #[test]
+    fn theme_restart_uses_the_same_cancellable_handshake_as_quit() {
+        let mut request = quit_request();
+        request.intent = ExitIntent::Restart;
+        assert!(!request.claim_finish("current"));
+        assert!(request.may_cancel("current"));
+        request.acknowledge("current").unwrap();
+        assert!(request.may_cancel("current"));
+        assert!(!request.claim_fallback("current"));
+        assert!(!request.claim_finish("previous"));
+        assert!(request.claim_finish("current"));
+        assert!(!request.may_cancel("current"));
+        assert!(!request.claim_finish("current"));
     }
 
     #[test]

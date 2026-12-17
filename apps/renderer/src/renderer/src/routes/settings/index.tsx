@@ -2087,7 +2087,11 @@ function Settings() {
           document.body
         )}
 
-      <ThemesDialog open={themesOpen} onOpenChange={setThemesOpen} />
+      <ThemesDialog
+        open={themesOpen}
+        onOpenChange={setThemesOpen}
+        windowTransparency={config ? config.windowTransparency !== false : undefined}
+      />
     </div>
   )
 }
