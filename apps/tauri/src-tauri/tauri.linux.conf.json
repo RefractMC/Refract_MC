@@ -1,0 +1,17 @@
+{
+  "bundle": {
+    "icon": ["icons/linux/256x256.png", "icons/linux/512x512.png"],
+    "linux": {
+      "deb": {
+        "files": {
+          "/usr/share/icons/hicolor": "icons/linux/hicolor"
+        }
+      },
+      "rpm": {
+        "files": {
+          "/usr/share/icons/hicolor": "icons/linux/hicolor"
+        }
+      }
+    }
+  }
+}
