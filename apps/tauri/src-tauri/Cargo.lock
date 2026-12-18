@@ -3883,6 +3883,7 @@ dependencies = [
  "tauri-plugin-updater",
  "tokio",
  "uuid",
+ "webkit2gtk-sys",
  "windows-sys 0.61.2",
  "zbus",
  "zeroize",

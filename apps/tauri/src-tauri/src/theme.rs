@@ -57,6 +57,22 @@ fn theme_id(theme: &Value) -> Option<&str> {
     theme.get("id").and_then(Value::as_str)
 }
 
+/// Mirror just the editor data needed before the WebView can read localStorage.
+#[cfg(target_os = "linux")]
+#[tauri::command]
+pub fn theme_set_startup_background(id: String, background: String) -> Result<(), String> {
+    let snapshot = serde_json::json!({ "id": id, "background": background });
+    let config = crate::config::read()?;
+    if config["activeThemeId"] == id && config["startupTheme"] == snapshot {
+        return Ok(());
+    }
+    crate::config::update(|config| {
+        config["activeThemeId"] = Value::String(id);
+        config["startupTheme"] = snapshot;
+        Ok(())
+    })
+}
+
 #[tauri::command]
 pub fn theme_list() -> Result<Vec<Value>, String> {
     let dir = paths::themes_dir();
