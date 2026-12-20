@@ -48,6 +48,8 @@ declare global {
     __REFRACT_WINDOW_TRANSPARENT__?: boolean
     // Injected with the flag above where the platform offers a blur-behind material.
     __REFRACT_WINDOW_BLUR__?: boolean
+    // Injected on Linux, where GTK draws the window's rounded corners under the page.
+    __REFRACT_WINDOW_FRAME__?: boolean
     api: {
       operations: {
         list: () => Promise<NativeOperation[]>
@@ -350,6 +352,18 @@ declare global {
         transparencyActive: () => boolean
         blurAvailable: () => boolean
         setBackdrop: (blur: boolean, dark: boolean) => Promise<void>
+        /** RGB under each rounded window corner, clockwise from the top left; null leaves one clear. */
+        setFrameCorners: (
+          corners: Array<[number, number, number] | null>,
+          cross: [number, number, number]
+        ) => Promise<void>
+        /** True where the native frame draws the close button's hover. */
+        drawsCloseHover: () => boolean
+        /** The hovered close button's width and height, or null when the pointer leaves. */
+        setCloseHover: (size: [number, number] | null) => Promise<void>
+        /** Pixels the native frame rounds the window's corners by, 0 when it is square. */
+        cornerRadius: () => Promise<number>
+        onCornerRadiusChange: (callback: (radius: number) => void) => () => void
       }
       activity: {
         list: () => Promise<Array<{ id: string; label: string; ts: number }>>

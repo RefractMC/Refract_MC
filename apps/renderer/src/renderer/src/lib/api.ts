@@ -468,6 +468,11 @@ function createBrowserApi(): RefractAPI {
       transparencyActive: () => false,
       blurAvailable: () => false,
       setBackdrop: async () => {},
+      setFrameCorners: async () => {},
+      drawsCloseHover: () => false,
+      setCloseHover: async () => {},
+      cornerRadius: async () => 0,
+      onCornerRadiusChange: () => () => undefined,
     },
     activity: {
       list: async () => readPreviewActivity(localStorage),
@@ -2103,6 +2108,18 @@ function createTauriApi(): RefractAPI {
       setBackdrop: async (blur, dark) => {
         await tinvoke('window_set_backdrop', { blur, dark })
       },
+      setFrameCorners: async (corners, cross) => {
+        if (window.__REFRACT_WINDOW_FRAME__ !== true) return
+        await tinvoke('window_set_frame_corners', { corners, cross })
+      },
+      // A see-through title bar is translucent, which GTK cannot repeat behind the button.
+      drawsCloseHover: () =>
+        window.__REFRACT_WINDOW_FRAME__ === true && window.__REFRACT_WINDOW_TRANSPARENT__ !== true,
+      setCloseHover: async (size) => {
+        await tinvoke('window_set_close_hover', { size })
+      },
+      cornerRadius: () => tinvoke('window_corner_radius') as Promise<number>,
+      onCornerRadiusChange: (callback) => subscribeNative<number>('window-corner-radius', callback),
     },
     updater: {
       ...base.updater,

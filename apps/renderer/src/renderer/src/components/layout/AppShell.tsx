@@ -13,6 +13,7 @@ import { InstallFromLinkDialog } from '@/components/sharing/InstallFromLinkDialo
 import { api, supportsWindowResizeDragging } from '@/lib/api'
 import { SocialInviteDialog } from '@/components/sharing/SocialInviteDialog'
 import { useT } from '@/i18n'
+import { logger } from '@/lib/logger'
 
 type ResizeDirection = Parameters<typeof api.window.startResizeDragging>[0]
 
@@ -67,6 +68,33 @@ function WindowResizeHandles() {
       ))}
     </div>
   )
+}
+
+// On Linux GTK rounds the window and covers the page's edge only at the corners, so the page
+// draws the outline along its edges, over everything including the title bar controls.
+function useWindowCornerRadius() {
+  const [radius, setRadius] = useState(0)
+
+  useEffect(() => {
+    let changed = false
+    const unsubscribe = api.window.onCornerRadiusChange((value) => {
+      changed = true
+      setRadius(value)
+    })
+    api.window
+      .cornerRadius()
+      .then((value) => {
+        if (!changed) setRadius(value)
+      })
+      .catch((error) => logger.error('window:corner-radius', error))
+    return unsubscribe
+  }, [])
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--window-radius', `${radius}px`)
+  }, [radius])
+
+  return radius
 }
 
 function MigrationNotice120({ onDismiss }: { onDismiss: () => void }) {
@@ -143,6 +171,7 @@ function MigrationNotice120({ onDismiss }: { onDismiss: () => void }) {
 export function AppShell({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
   const [showMigrationNotice, setShowMigrationNotice] = useState(false)
+  const windowRadius = useWindowCornerRadius()
 
   useEffect(() => {
     let cancelled = false
@@ -177,6 +206,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       }}
     >
       {supportsWindowResizeDragging && <WindowResizeHandles />}
+      {windowRadius > 0 && <div aria-hidden="true" className="window-outline" />}
       <InstallFromLinkDialog />
       <SocialInviteDialog />
       <div

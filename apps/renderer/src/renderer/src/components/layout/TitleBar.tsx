@@ -5,6 +5,7 @@ import { api } from '@/lib/api'
 import { useAppUpdate } from '@/hooks/use-app-update'
 import { useActivity } from '@/hooks/use-activity'
 import { useT, type T } from '@/i18n'
+import { logger } from '@/lib/logger'
 
 const LAST_SEEN_KEY = 'refract.notifications.lastSeen'
 
@@ -26,8 +27,26 @@ function WinBtn({
   children: React.ReactNode
 }) {
   const [hover, setHover] = useState(false)
+  const ref = useRef<HTMLButtonElement>(null)
+  // GTK rounds the Linux window and draws the edge of the top right corner a frame apart
+  // from the page, so it also draws the close button's hover, red and cross, in one frame.
+  const nativeHover = danger === true && api.window.drawsCloseHover()
+
+  useEffect(() => {
+    const button = ref.current
+    if (!nativeHover || !hover || !button) return
+    const { width, height } = button.getBoundingClientRect()
+    const onError = (error: unknown) => logger.error('window:close-hover', error)
+    api.window.setCloseHover([width, height]).catch(onError)
+    return () => {
+      api.window.setCloseHover(null).catch(onError)
+    }
+  }, [nativeHover, hover])
+
+  const lit = hover && !nativeHover
   return (
     <button
+      ref={ref}
       className="no-drag-region"
       onClick={onClick}
       onMouseEnter={() => setHover(true)}
@@ -35,14 +54,14 @@ function WinBtn({
       style={{
         width: 46,
         height: '100%',
-        background: hover ? (danger ? '#c42b1c' : 'rgba(255,255,255,.08)') : 'var(--chrome-top)',
+        background: lit ? (danger ? '#c42b1c' : 'rgba(255,255,255,.08)') : 'var(--chrome-top)',
         border: 'none',
         cursor: 'pointer',
         padding: 0,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        color: hover && danger ? '#fff' : 'var(--ink-3)',
+        color: lit && danger ? '#fff' : 'var(--ink-3)',
         flexShrink: 0,
         transition: 'background 80ms',
       }}
