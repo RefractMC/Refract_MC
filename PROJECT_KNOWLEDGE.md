@@ -875,7 +875,7 @@ the printed hash into `nix/package.nix`.
 ### Release sequence
 
 1. Run `python3 -B packaging/scripts/changelog.py prepare vX.Y.Z` to preview the release notes.
-2. On an up-to-date `main`, run `pnpm release patch|minor|major` (`packaging/scripts/prepare-release.py`). It collects the notes into `CHANGELOG.md`, bumps the renderer, Tauri package, Tauri config, Cargo manifest and lockfile versions plus this file's snapshot lines, commits `chore(release): prepare X.Y.Z` and creates an annotated tag. It restores the files if a step before the commit fails. The old root package version is not a release source.
+2. On an up-to-date `main`, run `pnpm release patch|minor|major` (`packaging/scripts/prepare-release.py`). It collects the notes into `CHANGELOG.md`, bumps the renderer, Tauri package, Tauri config, Cargo manifest and lockfile versions plus this file's snapshot lines, commits `chore(release): X.Y.Z` and creates an annotated tag. It restores the files if a step before the commit fails. The old root package version is not a release source.
 3. Push with `git push --atomic origin main vX.Y.Z`. To rerun an existing tag, dispatch the Tauri release workflow from `main` with the tag as its `tag` input; dispatching from the tag runs that tag's older workflow.
 4. Wait for Windows x64, macOS ARM64, macOS Intel, and Linux x64 builds.
 5. Wait for the entire release workflow to finish green, review the completed draft, then click Publish release. Running or failed drafts are incomplete.

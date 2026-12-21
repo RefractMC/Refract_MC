@@ -89,7 +89,7 @@ def release(root, increment):
     files = bumped_files(root, old, new, date.today().isoformat())
     notes = ["CHANGELOG.md", ".changes"]
     paths = [*files, *notes]
-    message = f"chore(release): prepare {new}"
+    message = f"chore(release): {new}"
     try:
         changelog.prepare(root, tag, write=True)
     except OSError:

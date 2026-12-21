@@ -114,7 +114,7 @@ adds the notes to `CHANGELOG.md`, deletes the collected `.changes/` entries,
 bumps the version in both app `package.json` files, `tauri.conf.json`,
 `Cargo.toml`, `Cargo.lock` and the snapshot lines of `PROJECT_KNOWLEDGE.md`, and
 validates them as the release workflow does. It commits only those files as
-`chore(release): prepare X.Y.Z` and creates an annotated `vX.Y.Z` tag. If the
+`chore(release): X.Y.Z` and creates an annotated `vX.Y.Z` tag. If the
 notes cannot be built, nothing changes. If a later step before the commit fails,
 it restores those files. Nothing is pushed until you run the push command it
 prints. `--atomic` pushes the commit and the tag together or not at all.

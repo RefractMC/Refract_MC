@@ -89,7 +89,7 @@ class ReleaseTests(unittest.TestCase):
     def test_patch_release_bumps_commits_and_tags(self):
         self.assertEqual(self.release(), "v1.5.2")
         self.assertEqual(self.git("status", "--porcelain"), "")
-        self.assertEqual(self.git("log", "-1", "--format=%s"), "chore(release): prepare 1.5.2")
+        self.assertEqual(self.git("log", "-1", "--format=%s"), "chore(release): 1.5.2")
         self.assertEqual(self.git("cat-file", "-t", "refs/tags/v1.5.2"), "tag")
         self.assertEqual(self.git("rev-parse", "v1.5.2^{commit}"), self.git("rev-parse", "HEAD"))
         self.assertEqual(set(prepare_release.app_versions(self.root).values()), {"1.5.2"})
