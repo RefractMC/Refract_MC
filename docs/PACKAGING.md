@@ -22,7 +22,8 @@ upstream repository has accepted or published the package.
 
 The authoritative desktop version is synchronized in
 `apps/tauri/src-tauri/tauri.conf.json`, `apps/tauri/src-tauri/Cargo.toml`, and
-`apps/tauri/package.json`. The root `package.json` version is historical. The
+`apps/tauri/package.json`. `pnpm release` updates them together, as described in
+`apps/tauri/RELEASING.md`. The root `package.json` version is historical. The
 bundle identifier and Linux desktop/application ID are `com.refract`, the macOS
 application is `Refract.app`, and the Windows artifact is the Tauri NSIS
 installer. The release workflow publishes

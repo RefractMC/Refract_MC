@@ -91,26 +91,45 @@ workaround in the README can be removed.
 
 ## 3. Build signed installers
 
-After the changes for this release have landed, preview the notes from the
-repository root. Use a full checkout with the previous tag and sign in to
-`gh` so the script can look up merged PRs and contributors on GitHub.
+After the changes for this release have landed, release from an up-to-date
+`main` at the repository root. Use a full checkout with the previous tag and
+sign in to `gh` so the scripts can look up merged PRs and contributors on
+GitHub. Preview the notes first:
 
 ```sh
 python3 -B packaging/scripts/changelog.py prepare vX.Y.Z
-python3 -B packaging/scripts/changelog.py prepare vX.Y.Z --write
 ```
 
-The first command prints the notes. `--write` adds them to `CHANGELOG.md` and
-deletes the entries it used from `.changes/`. Commit both with the version
-bump. If another PR adds a fragment while the release PR is open, update the
-release branch from its base and regenerate the notes. The changelog check
-will flag any fragments left in the merge result.
+Then run one command with `patch`, `minor` or `major`:
 
-Bump the version in `apps/tauri/src-tauri/tauri.conf.json` and the package
-versions, then push a `v*.*.*` tag or run the `Release (Tauri)` workflow
-manually. The workflow checks the release notes and version metadata, then
-audits the pnpm and Cargo lockfiles at the resolved tag commit. Installer
-builds start after both audits pass.
+```sh
+pnpm release patch
+git push --atomic origin main vX.Y.Z
+```
+
+`pnpm release` refuses to run unless the branch is `main`, the tracked files are
+clean, local `main` matches `origin/main`, the release files agree on the
+current version and the new tag exists neither locally nor on `origin`. It then
+adds the notes to `CHANGELOG.md`, deletes the collected `.changes/` entries,
+bumps the version in both app `package.json` files, `tauri.conf.json`,
+`Cargo.toml`, `Cargo.lock` and the snapshot lines of `PROJECT_KNOWLEDGE.md`, and
+validates them as the release workflow does. It commits only those files as
+`chore(release): prepare X.Y.Z` and creates an annotated `vX.Y.Z` tag. If the
+notes cannot be built, nothing changes. If a later step before the commit fails,
+it restores those files. Nothing is pushed until you run the push command it
+prints. `--atomic` pushes the commit and the tag together or not at all.
+
+The tag starts the `Release (Tauri)` workflow. Before it runs the tagged
+repository scripts or builds, it requires the tagged commit to be on `main` and
+waits up to an hour for that commit's `Regression Checks` push run to pass. A
+tag on a commit that was not the tip of a push to `main` has no such run and
+fails after about three minutes. The workflow then checks the release notes and
+version metadata and audits the pnpm and Cargo lockfiles at the tagged commit.
+Installer builds start after both audits pass.
+
+To rerun the workflow for an existing tag, run it from `main` and enter the tag
+in its `tag` field. Running it from the tag itself uses that tag's older copy of
+the workflow.
 
 Unsigned and signed Linux bundles use Ubuntu 22.04. GitHub retires that
 runner in April 2027. Update both workflows together and check the minimum
