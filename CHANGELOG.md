@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.5.2
+
+### Changed
+
+* On Linux, see-through themes now apply after a restart. ([#248](https://github.com/RefractMC/Refract_MC/pull/248), [@ShulhaOleh](https://github.com/ShulhaOleh))
+* On Linux, the window now uses the system's native frame. ([#250](https://github.com/RefractMC/Refract_MC/pull/250), [@ShulhaOleh](https://github.com/ShulhaOleh))
+
+### Fixes
+
+* Fixed friend invites and install links using an outdated language or launch state. ([#240](https://github.com/RefractMC/Refract_MC/pull/240), [@ShulhaOleh](https://github.com/ShulhaOleh))
+* Fixed choppy scrolling in large windows on Linux. ([#248](https://github.com/RefractMC/Refract_MC/pull/248), [@ShulhaOleh](https://github.com/ShulhaOleh))
+* Fixed blurry launcher icons on Linux. If you installed the AppImage with the install script, run it again. ([#245](https://github.com/RefractMC/Refract_MC/pull/245), [@ShulhaOleh](https://github.com/ShulhaOleh))
+* Fixed the theme background image picker freezing on Linux. ([#249](https://github.com/RefractMC/Refract_MC/pull/249), [@ShulhaOleh](https://github.com/ShulhaOleh))
+
+Contributors: [@ShevRuslan1](https://github.com/ShevRuslan1), [@ShulhaOleh](https://github.com/ShulhaOleh)
+
+Full comparison: [v1.5.1...v1.5.2](https://github.com/RefractMC/Refract_MC/compare/v1.5.1...v1.5.2)
+
 ## 1.5.1
 
 ### Added

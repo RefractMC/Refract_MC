@@ -1,6 +1,6 @@
 [package]
 name = "refract-tauri"
-version = "1.5.1"
+version = "1.5.2"
 description = "Refract Minecraft Launcher"
 edition = "2021"
 
