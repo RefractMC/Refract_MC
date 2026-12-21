@@ -29,7 +29,9 @@ pub fn create_main_window(app: &App) -> Result<(), Box<dyn std::error::Error>> {
     let allowed = transparency_allowed(std::env::var(DISABLE_ENV).ok().as_deref(), config.as_ref());
     #[cfg(target_os = "linux")]
     let allowed = {
-        builder = builder.initialization_script("window.__REFRACT_THEME_AT_STARTUP__ = true;");
+        builder = builder.initialization_script(
+            "window.__REFRACT_THEME_AT_STARTUP__ = true; window.__REFRACT_WINDOW_FRAME__ = true;",
+        );
         allowed
             && config.as_ref().is_some_and(|config| {
                 theme_needs_transparency(config, || crate::theme::theme_list().unwrap_or_default())
@@ -40,7 +42,105 @@ pub fn create_main_window(app: &App) -> Result<(), Box<dyn std::error::Error>> {
             .transparent(true)
             .initialization_script(TRANSPARENT_INIT_SCRIPT);
     }
-    builder.build()?;
+    let window = builder.build()?;
+    #[cfg(target_os = "linux")]
+    {
+        // The page sends its own color once it applies the theme. Until then the snapshot
+        // the page saved last time is the closest guess.
+        let background = (!allowed).then(|| {
+            config
+                .as_ref()
+                .and_then(startup_frame_color)
+                .unwrap_or(DEFAULT_FRAME_COLOR)
+        });
+        crate::linux_frame::install(&window, window_config, [background; 4])?;
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = window;
+    Ok(())
+}
+
+/// The title bar color of the built-in dark theme.
+#[cfg(target_os = "linux")]
+const DEFAULT_FRAME_COLOR: [u8; 3] = [0x13, 0x13, 0x1c];
+
+#[cfg(target_os = "linux")]
+fn startup_frame_color(config: &Value) -> Option<[u8; 3]> {
+    let snapshot = &config["startupTheme"];
+    if snapshot["id"] != config["activeThemeId"] {
+        return None;
+    }
+    hex_rgb(snapshot["background"].as_str()?)
+}
+
+/// The color channels of #RGB, #RGBA, #RRGGBB or #RRGGBBAA, without the alpha.
+#[cfg(target_os = "linux")]
+fn hex_rgb(color: &str) -> Option<[u8; 3]> {
+    let digits = color.trim().strip_prefix('#')?;
+    if !digits.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return None;
+    }
+    let channel = |hex: &str| u8::from_str_radix(hex, 16).ok();
+    match digits.len() {
+        3 | 4 => {
+            let short = |index: usize| channel(&digits[index..=index]).map(|value| value * 17);
+            Some([short(0)?, short(1)?, short(2)?])
+        }
+        6 | 8 => Some([
+            channel(&digits[0..2])?,
+            channel(&digits[2..4])?,
+            channel(&digits[4..6])?,
+        ]),
+        _ => None,
+    }
+}
+
+/// The colors under the page's rounded corners on Linux, clockwise from the top left, and
+/// the resting color of the close button's cross, which GTK draws while it is hovered. None
+/// leaves a corner clear. Other platforms draw no frame of their own.
+#[cfg(target_os = "linux")]
+#[tauri::command]
+pub fn window_set_frame_corners(
+    app: AppHandle,
+    corners: [Option<[u8; 3]>; 4],
+    cross: [u8; 3],
+) -> Result<(), String> {
+    crate::linux_frame::set_corners(&app, corners, cross)
+}
+
+/// The radius of the window's rounded corners. Changes arrive as `window-corner-radius`.
+#[cfg(target_os = "linux")]
+#[tauri::command]
+pub fn window_corner_radius() -> i32 {
+    crate::linux_frame::current_corner_radius()
+}
+
+#[cfg(not(target_os = "linux"))]
+#[tauri::command]
+pub fn window_corner_radius() -> i32 {
+    0
+}
+
+/// The hovered close button's width and height on Linux, which draws its hover natively, or
+/// None when the pointer leaves.
+#[cfg(target_os = "linux")]
+#[tauri::command]
+pub fn window_set_close_hover(app: AppHandle, size: Option<[f64; 2]>) -> Result<(), String> {
+    crate::linux_frame::set_close_hover(&app, size)
+}
+
+#[cfg(not(target_os = "linux"))]
+#[tauri::command]
+pub fn window_set_close_hover(_size: Option<[f64; 2]>) -> Result<(), String> {
+    Ok(())
+}
+
+#[cfg(not(target_os = "linux"))]
+#[tauri::command]
+pub fn window_set_frame_corners(
+    _corners: [Option<[u8; 3]>; 4],
+    _cross: [u8; 3],
+) -> Result<(), String> {
     Ok(())
 }
 
@@ -238,6 +338,28 @@ mod tests {
         ] {
             assert!(!has_translucent_alpha(color), "{color}");
         }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn frame_color_reads_the_snapshot_of_the_active_theme() {
+        let mut config = json!({
+            "activeThemeId": "dark",
+            "startupTheme": {"id": "dark", "background": "#0f0f13"},
+        });
+        assert_eq!(startup_frame_color(&config), Some([0x0f, 0x0f, 0x13]));
+        config["startupTheme"]["background"] = json!("#abc8");
+        assert_eq!(startup_frame_color(&config), Some([0xaa, 0xbb, 0xcc]));
+        config["startupTheme"]["background"] = json!("#12345680");
+        assert_eq!(startup_frame_color(&config), Some([0x12, 0x34, 0x56]));
+        config["startupTheme"]["background"] = json!("rgb(1, 2, 3)");
+        assert_eq!(startup_frame_color(&config), None);
+        config["startupTheme"]["background"] = json!("#abcé0");
+        assert_eq!(startup_frame_color(&config), None);
+        config["activeThemeId"] = json!("light");
+        config["startupTheme"]["background"] = json!("#0f0f13");
+        assert_eq!(startup_frame_color(&config), None);
+        assert_eq!(startup_frame_color(&json!({})), None);
     }
 
     #[cfg(target_os = "linux")]

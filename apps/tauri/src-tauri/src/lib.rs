@@ -19,6 +19,8 @@ mod java;
 mod launch;
 mod links;
 #[cfg(target_os = "linux")]
+mod linux_frame;
+#[cfg(target_os = "linux")]
 mod linux_webkit;
 mod loader_profiles;
 mod log;
@@ -130,6 +132,9 @@ pub fn run() {
             window_lifecycle::window_cancel_exit,
             window_lifecycle::window_set_tray_labels,
             window_appearance::window_set_backdrop,
+            window_appearance::window_set_frame_corners,
+            window_appearance::window_set_close_hover,
+            window_appearance::window_corner_radius,
             operations::operations_list,
             operations::operations_get,
             operations::operations_cancel,

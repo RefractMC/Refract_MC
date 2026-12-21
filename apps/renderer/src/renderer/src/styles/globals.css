@@ -140,6 +140,18 @@ body,
   background: var(--chrome-top) !important;
 }
 
+/* Matches the outline GTK draws at the corners of a rounded Linux window. See AppShell. An
+   outline, because the flat UI pass below removes every border. */
+.window-outline {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  pointer-events: none;
+  outline: 1px solid rgba(255, 255, 255, 0.07);
+  outline-offset: -1px;
+  border-radius: var(--window-radius);
+}
+
 /* Freeze the main scroll area while a modal is open so scrolling inside the
    modal can't chain to the page behind it (see useScrollLock). */
 body.modal-open .app-scroll {
