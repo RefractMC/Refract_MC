@@ -54,6 +54,23 @@ class ReleaseNotesTests(unittest.TestCase):
                 release.parse_tag(tag)
 
 
+class GitHubBodyTests(unittest.TestCase):
+    def test_credit_links_become_plain_mentions(self):
+        notes = ("* Fixed exit. ([#12](https://github.com/RefractMC/Refract_MC/pull/12), "
+                 "[@alex](https://github.com/alex), River)\n\n"
+                 "Contributors: [@alex](https://github.com/alex), River")
+        self.assertEqual(
+            release.github_body(notes),
+            "* Fixed exit. (#12, @alex, River)\n\nContributors: @alex, River",
+        )
+
+    def test_other_links_stay_linked(self):
+        notes = ("[#12](https://github.com/other/repo/pull/12) [@alex](https://example.com/alex) "
+                 "[docs](https://github.com/alex) \\[#3](https://github.com/RefractMC/Refract_MC/pull/3) "
+                 "[Full comparison](https://github.com/RefractMC/Refract_MC/compare/v1.0.0...v1.1.0)")
+        self.assertEqual(release.github_body(notes), notes)
+
+
 class DiscordPayloadTests(unittest.TestCase):
     def payload(self, text, url=None):
         return release.discord_payload(TAG, f"## 12.34.56\n\n{text}\n", url)
@@ -85,6 +102,15 @@ class DiscordPayloadTests(unittest.TestCase):
                 self.assertIn("…", description)
                 self.assertIn(URL, description)
                 self.assertEqual(description.encode("utf-8").decode("utf-8"), description)
+
+    def test_long_notes_keep_credit_links_whole(self):
+        line = "* Fixed a crash. ([#12](https://github.com/RefractMC/Refract_MC/pull/12), [@alex](https://github.com/alex))"
+        text = "\n".join([line] * 100)
+        description = self.payload(text)["embeds"][0]["description"]
+        notes, _, suffix = description.partition("\n\n…")
+        self.assertLessEqual(len(description.encode("utf-16-le")) // 2, 3900)
+        self.assertTrue(all(kept == line for kept in notes.split("\n")))
+        self.assertEqual(suffix, f"\n\n[Full changelog]({URL})")
 
     def test_invalid_section_cannot_produce_announcement(self):
         with self.assertRaises(ValueError):

@@ -199,7 +199,9 @@ credits: [TarekLP]
 Added a German launcher translation.
 ```
 
-This prints `(#214, #222, @TarekLP)`.
+This prints `(#214, #222, @TarekLP)`. CHANGELOG.md and Discord get each PR and
+login as a link. The GitHub release keeps them plain, because GitHub links
+them itself and shows the contributors' avatars.
 
 - `prs` lists the original merged PRs when a note is added after the work landed.
   It replaces the PR that created the file. Later PRs that edit the file are

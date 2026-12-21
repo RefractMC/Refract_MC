@@ -136,7 +136,8 @@ def check_new_override(root, base, filename, entry, removed, aliases):
     authors = github_authors(root, sorted(shas))
     result, redundant = compare_overrides(root, entry, original, [], authors, origins, aliases)
     if redundant:
-        raise ValueError(f"{filename}: omit {redundant}. The entry already renders {result or 'without attribution'}.")
+        rendered = ", ".join(result) or "without attribution"
+        raise ValueError(f"{filename}: omit {redundant}. The entry already renders {rendered}.")
 
 
 def check(root, base=None):
@@ -341,8 +342,16 @@ def entry_credit(root, entry, original, followups, authors, origins, aliases):
         names = [name for sha in commits for name in authors[sha]]
     else:
         names = ["@" + login for login in entry.credits]
-    labels = [f"#{number}" for number in dict.fromkeys(numbers)] + canonical_credits(names, aliases)
-    return ", ".join(labels)
+    return [f"#{number}" for number in dict.fromkeys(numbers)] + canonical_credits(names, aliases)
+
+
+def linked(label):
+    # Only GitHub release pages link plain #N and @login. release.py restores them there.
+    if label.startswith("#"):
+        return f"[{label}](https://github.com/{REPO}/pull/{label[1:]})"
+    if label.startswith("@"):
+        return f"[{label}](https://github.com/{label[1:]})"
+    return label
 
 
 def compare_overrides(root, entry, original, followups, authors, origins, aliases):
@@ -403,9 +412,10 @@ def prepare(root, tag, write=False):
         original_sha, followups = histories[filename]
         if original_sha is None and entry.prs is None:
             raise ValueError(f"{filename}: cannot identify the original note. Set its original prs explicitly.")
-        credit, redundant = compare_overrides(root, entry, original_sha, followups, authors, origins, aliases)
+        labels, redundant = compare_overrides(root, entry, original_sha, followups, authors, origins, aliases)
         if redundant:
             print(f"{filename}: omit {redundant}. Automatic attribution gives the same result.", file=sys.stderr)
+        credit = ", ".join(map(linked, labels))
         sections[entry.heading].append(f"* {entry.note}" + (f" ({credit})" if credit else ""))
 
     parts = [f"## {version}"]
@@ -414,7 +424,7 @@ def prepare(root, tag, write=False):
             parts.append(f"### {heading}\n\n" + "\n".join(bullets))
     everyone = sorted(canonical_credits((name for sha in commits for name in authors[sha]), aliases), key=str.casefold)
     if everyone:
-        parts.append("Contributors: " + ", ".join(everyone))
+        parts.append("Contributors: " + ", ".join(map(linked, everyone)))
     parts.append(f"Full comparison: [{previous}...{tag}](https://github.com/{REPO}/compare/{previous}...{tag})")
     section = "\n\n".join(parts) + "\n"
     contents = f"# Changelog\n\n{section}\n## {history}"

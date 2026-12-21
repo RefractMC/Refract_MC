@@ -11,6 +11,11 @@ import changelog
 import release
 
 
+def plain(notes):
+    # Attribution tests read the GitHub form, where credits are plain #N and @login.
+    return release.github_body(notes)
+
+
 class FragmentTests(unittest.TestCase):
     def test_wrapped_paragraphs_and_invalid_entries(self):
         note = "---\ncategory: fixed\n---\n\nFixed a crash\non exit.\n"
@@ -177,7 +182,7 @@ class PreparationTests(unittest.TestCase):
 
         with patch.object(changelog, "commit_prs", self.resolve_commit_prs), \
              patch.object(subprocess, "check_output", side_effect=github_fixture):
-            preview = changelog.prepare(self.root, "v1.1.0")
+            preview = plain(changelog.prepare(self.root, "v1.1.0"))
             self.assertEqual(changelog.commit_prs(self.root, source), [])
 
         self.assertIn("* Direct change. (@direct)\n", preview)
@@ -190,8 +195,13 @@ class PreparationTests(unittest.TestCase):
         preview = changelog.prepare(self.root, "v1.1.0")
         self.assertEqual(self.log.read_text(), self.old)
         self.assertEqual(self.note.read_text(), self.body)
-        self.assertIn("* Fixed a crash on exit. (#12, #13, @alex, @sam)", preview)
-        self.assertIn("Contributors: @alex, @river, @sam", preview)
+        pull = "https://github.com/RefractMC/Refract_MC/pull"
+        self.assertIn(f"* Fixed a crash on exit. ([#12]({pull}/12), [#13]({pull}/13), "
+                      "[@alex](https://github.com/alex), [@sam](https://github.com/sam))", preview)
+        self.assertIn("Contributors: [@alex](https://github.com/alex), [@river](https://github.com/river), "
+                      "[@sam](https://github.com/sam)", preview)
+        self.assertIn("* Fixed a crash on exit. (#12, #13, @alex, @sam)", plain(preview))
+        self.assertIn("Contributors: @alex, @river, @sam", plain(preview))
         self.assertEqual(preview.count("### Fixes"), 1)
         unlink = Path.unlink
 
@@ -223,7 +233,7 @@ class PreparationTests(unittest.TestCase):
         next_release = changelog.prepare(self.root, "v1.1.1", write=True)
         self.assertNotIn("@alex", next_release)
         self.assertEqual(next_release.count("@lee"), 2)
-        self.assertIn("* Exit now closes the tray. (#20, @lee)", next_release)
+        self.assertIn("* Exit now closes the tray. (#20, @lee)", plain(next_release))
         self.assertIn("## 1.1.0", self.log.read_text())
 
     def test_copied_bullet_needs_only_category_after_formatting_rename_and_rewording(self):
@@ -243,7 +253,7 @@ class PreparationTests(unittest.TestCase):
         reword = self.commit("handle tray exit", pr=34)
         people = {original: ["@alex"], migration: ["@editor"], rename: ["@sam"], reword: ["@lee"]}
         self.lookup.side_effect = lambda _, shas: {sha: people.get(sha, []) for sha in shas}
-        preview = changelog.prepare(self.root, "v1.1.0")
+        preview = plain(changelog.prepare(self.root, "v1.1.0"))
         self.assertIn("* Fixed exit from the tray. (#30, #33, #34, @alex, @sam, @lee)", preview)
         self.assertNotIn("#32", preview)
 
@@ -257,7 +267,7 @@ class PreparationTests(unittest.TestCase):
         self.lookup.side_effect = lambda _, shas: {sha: people.get(sha, []) for sha in shas}
 
         def preview():
-            return changelog.prepare(self.root, "v1.1.0")
+            return plain(changelog.prepare(self.root, "v1.1.0"))
 
         self.assertIn("* German. (#214, #222, @TarekLP)\n", preview())
         imported.write_text(imported.read_text().replace("German.", "German translation."))
@@ -285,7 +295,7 @@ class PreparationTests(unittest.TestCase):
             with self.subTest(header=header):
                 entry.write_text(f"---\ncategory: changed\n{header}\n---\n\nMigrated.")
                 self.commit("change metadata", pr=15 if 15 not in self.pr_commits else None)
-                self.assertIn(expected + "\n", changelog.prepare(self.root, "v1.1.0"))
+                self.assertIn(expected + "\n", plain(changelog.prepare(self.root, "v1.1.0")))
 
     def test_alternate_accounts_share_one_main_credit_everywhere(self):
         self.alias_file.write_text('ShevRuslan1 = ["Ruslan4234", "backup"]\nAlex = ["old-alex"]\n')
@@ -299,7 +309,7 @@ class PreparationTests(unittest.TestCase):
             if header:
                 self.note.write_text(self.body.replace("category: fixed\n", "category: fixed\n" + header))
                 self.commit("curate names")
-            preview = changelog.prepare(self.root, "v1.1.0")
+            preview = plain(changelog.prepare(self.root, "v1.1.0"))
             self.assertIn(f"* Fixed a crash on exit. (#12, #13, {expected})", preview)
             self.assertIn("Contributors: @Alex, @ShevRuslan1, Unlinked Person", preview)
             self.assertNotIn("ruslan4234", preview.lower())
