@@ -177,7 +177,13 @@ function parseChangelog(text: string): ChangelogEntry[] {
       if (current && current.notes.length > 0) entries.push(current)
       current = { version: line.slice(3).trim(), notes: [] }
     } else if (current && (line.startsWith('- ') || line.startsWith('* '))) {
-      current.notes.push(line.slice(2).trim().replace(/\*\*/g, ''))
+      current.notes.push(
+        line
+          .slice(2)
+          .trim()
+          .replace(/\*\*/g, '')
+          .replace(/\[([^\]]+)\]\([^)\s]+\)/g, '$1')
+      )
     }
   }
   if (current && current.notes.length > 0) entries.push(current)
