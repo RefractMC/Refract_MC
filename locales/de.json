@@ -4,6 +4,61 @@
     "saveFailed": "Die Aktion wurde abgeschlossen, aber der Aktivitätseintrag konnte nicht gespeichert werden.",
     "retry": "Aktivität neu laden"
   },
+  "crashAssistant": {
+    "title": "! Smart Crash Assistant",
+    "close": "! Close",
+    "settings": "! Edit instance",
+    "mods": "! Manage mods",
+    "search": "! Find dependency",
+    "logs": "! Open logs",
+    "folder": "! Open folder",
+    "details": "! Technical details",
+    "copyFailed": "! Could not copy to the clipboard.",
+    "missing": {
+      "title": "! Missing dependency",
+      "hint": "! The loader couldn’t find this dependency. Check whether it’s disabled, or search for a version that matches your Minecraft version and loader."
+    },
+    "heap": {
+      "title": "! Java ran out of memory",
+      "hint": "! Close other apps. If your computer has memory to spare, raise the instance’s memory limit a little and try again."
+    },
+    "reserve": {
+      "title": "! Java couldn’t reserve memory",
+      "hint": "! Close other apps or lower the memory assigned to this instance. Check for a second memory limit in your custom JVM arguments."
+    },
+    "java": {
+      "title": "! Java or the loader can’t read a class file",
+      "hint": "! Check the Java version selected for this instance. Try automatic Java selection and make sure the loader and mods support this Minecraft version."
+    },
+    "arguments": {
+      "title": "! Java rejected a startup option",
+      "hint": "! Check the custom JVM arguments for an unsupported option. Save a copy, then try launching with the default arguments."
+    },
+    "disk": {
+      "title": "! The drive is out of space",
+      "hint": "! Check free space on the drive containing this instance and on your system drive. Free up space before launching again."
+    },
+    "graphics": {
+      "title": "! Minecraft couldn’t start OpenGL",
+      "hint": "! Update the driver for the graphics card Minecraft uses, then restart your computer. If you use a remote desktop, try launching locally."
+    },
+    "duplicate": {
+      "title": "! The loader found duplicate mods",
+      "hint": "! Look for two versions of the same mod. Disable the extra copy and keep the version that matches your loader and Minecraft version."
+    },
+    "conflict": {
+      "title": "! The loader reported incompatible versions",
+      "hint": "! Check the required and installed versions in the details below. Match the mods to your Minecraft version and loader, then retry."
+    },
+    "mixin": {
+      "title": "! A mod failed to apply a patch",
+      "hint": "! Look for the mod named near the Mixin error below. Check for a compatible update or temporarily disable the most recently changed mod."
+    },
+    "unknown": {
+      "title": "! The cause is unclear",
+      "hint": "! Check the last errors and the first “Caused by” line in the logs. If this started after a change, try reversing that change and launch again."
+    }
+  },
   "appUpdateStatus": {
     "whatsNew": "! What’s new",
     "noNotes": "! No release notes were provided for this version.",
