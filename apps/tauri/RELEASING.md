@@ -49,9 +49,9 @@ builds unsigned otherwise, so nothing breaks while accounts are pending.
    account name and the regional endpoint (e.g. `https://eus.codesigning.azure.net`).
 2. Complete **identity validation** (individual or organization) inside the
    Trusted Signing resource, then create a **certificate profile** of type
-   *Public Trust*. Note the profile name.
+   _Public Trust_. Note the profile name.
 3. Create an **app registration** (Entra ID → App registrations) with a client
-   secret, and grant it the *Trusted Signing Certificate Profile Signer* role
+   secret, and grant it the _Trusted Signing Certificate Profile Signer_ role
    on the Trusted Signing account (IAM → Add role assignment).
 4. Add repository secrets:
    - `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` — from the app registration
@@ -91,9 +91,50 @@ workaround in the README can be removed.
 
 ## 3. Build signed installers
 
-Bump the version in `apps/tauri/src-tauri/tauri.conf.json` and the package
-versions, then push a `v*.*.*` tag or run the `Release (Tauri)` workflow
-manually. The workflow builds release artifacts for:
+After the changes for this release have landed, release from an up-to-date
+`main` at the repository root. Use a full checkout with the previous tag and
+sign in to `gh` so the scripts can look up merged PRs and contributors on
+GitHub. Preview the notes first:
+
+```sh
+python3 -B packaging/scripts/changelog.py prepare vX.Y.Z
+```
+
+Then run one command with `patch`, `minor` or `major`:
+
+```sh
+pnpm release patch
+git push --atomic origin main vX.Y.Z
+```
+
+`pnpm release` refuses to run unless the branch is `main`, the tracked files are
+clean, local `main` matches `origin/main`, the release files agree on the
+current version and the new tag exists neither locally nor on `origin`. It then
+adds the notes to `CHANGELOG.md`, deletes the collected `.changes/` entries,
+bumps the version in both app `package.json` files, `tauri.conf.json`,
+`Cargo.toml`, `Cargo.lock` and the snapshot lines of `PROJECT_KNOWLEDGE.md`, and
+validates them as the release workflow does. It commits only those files as
+`chore(release): X.Y.Z` and creates an annotated `vX.Y.Z` tag. If the
+notes cannot be built, nothing changes. If a later step before the commit fails,
+it restores those files. Nothing is pushed until you run the push command it
+prints. `--atomic` pushes the commit and the tag together or not at all.
+
+The tag starts the `Release (Tauri)` workflow. Before it runs the tagged
+repository scripts or builds, it requires the tagged commit to be on `main` and
+waits up to an hour for that commit's `Regression Checks` push run to pass. A
+tag on a commit that was not the tip of a push to `main` has no such run and
+fails after about three minutes. The workflow then checks the release notes and
+version metadata and audits the pnpm and Cargo lockfiles at the tagged commit.
+Installer builds start after both audits pass.
+
+To rerun the workflow for an existing tag, run it from `main` and enter the tag
+in its `tag` field. Running it from the tag itself uses that tag's older copy of
+the workflow.
+
+Unsigned and signed Linux bundles use Ubuntu 22.04. GitHub retires that
+runner in April 2027. Update both workflows together and check the minimum
+Linux runtime compatibility before switching images.
+[GitHub runner retirement schedule](https://github.com/actions/runner-images/issues/14254)
 
 - Windows x64
 - macOS Apple Silicon

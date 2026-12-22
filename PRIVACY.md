@@ -14,11 +14,11 @@ When you sign in with a Microsoft account, Refract communicates directly with Mi
 
 Refract may store limited account information locally on your device, including your:
 
-* Minecraft username
-* Minecraft UUID
-* Xbox User ID (XUID)
-* Account type
-* Authentication expiration information
+- Minecraft username
+- Minecraft UUID
+- Xbox User ID (XUID)
+- Account type
+- Authentication expiration information
 
 Microsoft access tokens, Minecraft access tokens, and refresh tokens are not stored in the launcher UI configuration. Authentication tokens are stored locally using protected credential storage and an encrypted Stronghold vault backed by your operating system's credential/keyring facilities.
 
@@ -44,10 +44,10 @@ Analytics are currently enabled by default and can be disabled through Refract's
 
 When analytics are enabled, Refract may send limited events such as:
 
-* Application opened
-* Page viewed
-* Minecraft instance launched
-* Application error events
+- Application opened
+- Page viewed
+- Minecraft instance launched
+- Application error events
 
 Analytics events may also contain information such as the Refract version, operating system, session identifier, and a randomly generated client identifier.
 

@@ -1,6 +1,7 @@
 ## Summary
 
-<!-- Describe what this PR changes and why. -->
+<!-- Describe what this PR changes and why. For a player-visible change, add or update its .changes/ entry.
+If this PR adds an attribution override, explain which PR link or name it corrects. See CONTRIBUTING.md#release-notes. -->
 
 ## Type of change
 

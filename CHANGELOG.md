@@ -1,22 +1,52 @@
 # Changelog
 
-## Unreleased
+## 1.5.2
 
-- Remove unused legacy TypeScript authentication, Java detection and launch implementations left after the Tauri migration.
+### Changed
 
-- Add a local mod archive inspection panel with severity filters and metadata details. Compatibility analysis remains incomplete; dependency and version checks are not yet available.
-
-
-## Unreleased
+* On Linux, see-through themes now apply after a restart. ([#248](https://github.com/RefractMC/Refract_MC/pull/248), [@ShulhaOleh](https://github.com/ShulhaOleh))
+* On Linux, the window now uses the system's native frame. ([#250](https://github.com/RefractMC/Refract_MC/pull/250), [@ShulhaOleh](https://github.com/ShulhaOleh))
 
 ### Fixes
 
-* Clear incompatible loader selections when changing an instance's Minecraft version or loader, and ignore outdated loader-version lists.
-* Apply custom theme corner settings consistently across cards, dialogs, buttons, inputs, and loading placeholders.
+* Fixed friend invites and install links using an outdated language or launch state. ([#240](https://github.com/RefractMC/Refract_MC/pull/240), [@ShulhaOleh](https://github.com/ShulhaOleh))
+* Fixed choppy scrolling in large windows on Linux. ([#248](https://github.com/RefractMC/Refract_MC/pull/248), [@ShulhaOleh](https://github.com/ShulhaOleh))
+* Fixed blurry launcher icons on Linux. If you installed the AppImage with the install script, run it again. ([#245](https://github.com/RefractMC/Refract_MC/pull/245), [@ShulhaOleh](https://github.com/ShulhaOleh))
+* Fixed the theme background image picker freezing on Linux. ([#249](https://github.com/RefractMC/Refract_MC/pull/249), [@ShulhaOleh](https://github.com/ShulhaOleh))
+
+Contributors: [@ShevRuslan1](https://github.com/ShevRuslan1), [@ShulhaOleh](https://github.com/ShulhaOleh)
+
+Full comparison: [v1.5.1...v1.5.2](https://github.com/RefractMC/Refract_MC/compare/v1.5.1...v1.5.2)
+
+## 1.5.1
+
+### Added
+
+* Added a German launcher translation. (#214, #222, @TarekLP)
+* Save game options, resource packs, and servers as a personal template for new instances. (#233, @ShevRuslan1)
+* Lock individual Modrinth projects in an instance to keep their installed versions during content updates. (#230, @ShevRuslan1)
+* Preview Minecraft, loader, and component versions before importing or linking a Prism Launcher or MultiMC folder. (#234, @ShevRuslan1)
+* Added a Russian launcher translation. (#228, @ShulhaOleh)
+
+### Changed
+
+* Added Russian and Ukrainian text for personal instance templates, mod update locks, and the Prism Launcher and MultiMC import preview. (#236, @ShevRuslan1)
+* The language setting is now a list of every available translation, with a Translation status window showing how complete each one is. Adding a language only requires a new file in `locales`. (#208, @ShulhaOleh)
+
+### Fixes
+
+* Apply custom theme corner settings consistently across cards, dialogs, buttons, inputs, and loading placeholders. (@ShevRuslan1)
+* Clear incompatible loader selections when changing an instance's Minecraft version or loader, and ignore outdated loader-version lists. (@ShevRuslan1)
+* Remove unused legacy TypeScript authentication, Java detection and launch implementations left after the Tauri migration. (@ShevRuslan1)
+* Add a local mod archive inspection panel with severity filters and metadata details. Compatibility analysis remains incomplete; dependency and version checks are not yet available. (@ShevRuslan1)
 
 ### Security
 
-* Update the launcher's ZIP library and remove unused updater ZIP support to address archive extraction advisories.
+* Update the launcher's ZIP library and remove unused updater ZIP support to address archive extraction advisories. (#181, @ShulhaOleh)
+
+Contributors: @ShevRuslan1, @ShulhaOleh, @TarekLP, @tozetsu
+
+Full comparison: [v1.5.0...v1.5.1](https://github.com/RefractMC/Refract_MC/compare/v1.5.0...v1.5.1)
 
 ## 1.5.0
 

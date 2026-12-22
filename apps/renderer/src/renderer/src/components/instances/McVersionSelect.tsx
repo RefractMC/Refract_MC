@@ -18,7 +18,16 @@ interface Props {
   showReleaseNote?: boolean
 }
 
-export function McVersionSelect({ value, onChange, selectStyle, selectClassName, showSnapshots: externalSnap, onShowSnapshotsChange, hideBuiltinCheckbox, showReleaseNote = true }: Props) {
+export function McVersionSelect({
+  value,
+  onChange,
+  selectStyle,
+  selectClassName,
+  showSnapshots: externalSnap,
+  onShowSnapshotsChange,
+  hideBuiltinCheckbox,
+  showReleaseNote = true,
+}: Props) {
   const t = useT()
   const [versions, setVersions] = useState<MinecraftVersion[]>([])
   const [internalSnap, setInternalSnap] = useState(false)
@@ -32,7 +41,8 @@ export function McVersionSelect({ value, onChange, selectStyle, selectClassName,
   }
 
   useEffect(() => {
-    api.mc.versions()
+    api.mc
+      .versions()
       .then(setVersions)
       .catch(() => {})
       .finally(() => setLoading(false))
@@ -43,8 +53,14 @@ export function McVersionSelect({ value, onChange, selectStyle, selectClassName,
     if (!showReleaseNote) return
     if (patchNotesCache !== null) return
     fetch('https://launchercontent.mojang.com/v2/javaPatchNotes.json')
-      .then(r => r.ok ? r.json() as Promise<{ entries: Array<{ version: string; shortText: string; type: string }> }> : null)
-      .then(data => {
+      .then((r) =>
+        r.ok
+          ? (r.json() as Promise<{
+              entries: Array<{ version: string; shortText: string; type: string }>
+            }>)
+          : null
+      )
+      .then((data) => {
         if (!data) return
         const map: Record<string, string> = {}
         for (const entry of data.entries) {
@@ -58,53 +74,86 @@ export function McVersionSelect({ value, onChange, selectStyle, selectClassName,
         // silently ignore — patchNotesCache stays null so we won't retry
         patchNotesCache = {}
       })
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- fetch once; the module cache serves later values
   }, [])
 
   // Update note when selected version changes
   useEffect(() => {
-    if (!showReleaseNote) { setNote(null); return }
+    if (!showReleaseNote) {
+      setNote(null)
+      return
+    }
     if (patchNotesCache === null) return
     const raw = patchNotesCache[value] ?? null
-    if (!raw) { setNote(null); return }
+    if (!raw) {
+      setNote(null)
+      return
+    }
     // Truncate to 80 chars
     setNote(raw.length > 80 ? raw.slice(0, 79) + '…' : raw)
   }, [value, showReleaseNote])
 
-  const visible = versions.filter(v =>
-    v.type === 'release' || (showSnapshots && v.type === 'snapshot')
+  const visible = versions.filter(
+    (v) => v.type === 'release' || (showSnapshots && v.type === 'snapshot')
   )
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
       <select
         value={value}
-        onChange={e => onChange(e.target.value)}
+        onChange={(e) => onChange(e.target.value)}
         disabled={loading}
         style={{ ...selectStyle, opacity: loading ? 0.6 : 1 }}
         className={selectClassName}
       >
         {loading ? (
           <option value={value}>{t.mcVersionSelect.loadingOption(value)}</option>
-        ) : visible.map(v => (
-          <option key={v.id} value={v.id}>
-            {v.id}{v.type === 'snapshot' ? t.mcVersionSelect.snapshotSuffix : ''}
-          </option>
-        ))}
+        ) : (
+          visible.map((v) => (
+            <option key={v.id} value={v.id}>
+              {v.id}
+              {v.type === 'snapshot' ? t.mcVersionSelect.snapshotSuffix : ''}
+            </option>
+          ))
+        )}
       </select>
       {showReleaseNote && note && (
-        <div style={{ fontSize: 11, color: 'var(--ink-4)', lineHeight: 1.4, marginTop: 4, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' } as React.CSSProperties}>
+        <div
+          style={
+            {
+              fontSize: 11,
+              color: 'var(--ink-4)',
+              lineHeight: 1.4,
+              marginTop: 4,
+              overflow: 'hidden',
+              display: '-webkit-box',
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: 'vertical',
+            } as React.CSSProperties
+          }
+        >
           {note}
         </div>
       )}
       {!hideBuiltinCheckbox && (
-        <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', userSelect: 'none' }}>
+        <label
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+            cursor: 'pointer',
+            userSelect: 'none',
+          }}
+        >
           <input
             type="checkbox"
             checked={showSnapshots}
-            onChange={e => setShowSnapshots(e.target.checked)}
+            onChange={(e) => setShowSnapshots(e.target.checked)}
             style={{ cursor: 'pointer', accentColor: 'var(--accent)' }}
           />
-          <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.10em', color: 'var(--ink-4)' }}>
+          <span
+            style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.10em', color: 'var(--ink-4)' }}
+          >
             {t.mcVersionSelect.showSnapshots}
           </span>
         </label>

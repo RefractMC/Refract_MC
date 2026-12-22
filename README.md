@@ -88,7 +88,7 @@ themes, Discord Rich Presence, and Java Edition license verification.
 
 ```sh
 curl -fsSL https://refractmc.net/install.sh | sh
-````
+```
 
 The Linux script is powered by [mget](https://github.com/modrexio/mget).
 
@@ -118,8 +118,8 @@ The Linux script is powered by [mget](https://github.com/modrexio/mget).
 | Linux — Debian/Ubuntu | [Download `.deb`](https://github.com/RefractMC/Refract_MC/releases/latest/download/Refract-Linux-amd64.deb)            |
 | Linux — Fedora        | [Download `.rpm`](https://github.com/RefractMC/Refract_MC/releases/latest/download/Refract-Linux-x86_64.rpm)           |
 | Linux — Arch/AUR      | [`yay -S refract-launcher-bin`](https://aur.archlinux.org/packages/refract-launcher-bin)                               |
-| Linux - Nix          | `nix run github:RefractMC/Refract_MC`                                                                                  |
-| Other packages         | [View the latest release](https://github.com/RefractMC/Refract_MC/releases/latest)                                     |
+| Linux - Nix           | `nix run github:RefractMC/Refract_MC`                                                                                  |
+| Other packages        | [View the latest release](https://github.com/RefractMC/Refract_MC/releases/latest)                                     |
 
 ### Package manager status
 
@@ -133,7 +133,6 @@ slug; see [`docs/REPOLOGY.md`](docs/REPOLOGY.md).
 An MSIX package is available through a certificate-gated manual release workflow
 once Windows package signing is configured. Until then, use the existing NSIS
 Windows installer above.
-
 
 > [!NOTE]
 > macOS builds are currently unsigned. On first launch, right-click Refract,
@@ -157,10 +156,10 @@ platform integration.
 
 ### Requirements
 
-* [Node.js](https://nodejs.org/) 24 LTS, matching CI
-* [pnpm](https://pnpm.io/) 11, matching CI
-* [Rust](https://www.rust-lang.org/tools/install) stable
-* The [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your operating system
+- [Node.js](https://nodejs.org/) 24 LTS, matching CI
+- [pnpm](https://pnpm.io/) 11, matching CI
+- [Rust](https://www.rust-lang.org/tools/install) stable
+- The [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your operating system
 
 Windows packaging also requires WebView2 and the Microsoft C++ build tools.
 
@@ -196,30 +195,52 @@ project conventions, and pull request guidelines.
 <details>
 <summary><strong>Repository layout</strong></summary>
 
-* `apps/renderer` contains the shared React renderer.
-* `apps/tauri` contains the Tauri shell and Rust backend.
-* `packages/core` contains shared launcher logic.
-* `packages/plugin-api` contains the public plugin API.
-* `locales` contains translation files.
-* `docs` contains project documentation.
+- `apps/renderer` contains the shared React renderer.
+- `apps/tauri` contains the Tauri shell and Rust backend.
+- `packages/core` contains shared launcher logic.
+- `packages/plugin-api` contains the public plugin API.
+- `locales` contains translation files.
+- `docs` contains project documentation.
 
 </details>
 
 ## Translations
 
 Refract keeps user-facing strings in [`locales`](locales). To add a language,
-copy `locales/en.json`, rename it with a BCP 47 language tag, translate the
-values, and keep every JSON key unchanged.
+create a JSON file named by its BCP 47 language tag and translate the values,
+keeping every JSON key from `locales/en.json`. The app picks it up automatically.
 
-The [translation guide](locales/README.md) explains locale registration,
+The [translation guide](locales/README.md) explains translation markers,
 parameterized strings, validation, and pull request naming.
+
+<!-- TRANSLATION_STATUS_START -->
+
+<div align="center">
+
+<!-- prettier-ignore -->
+| Language | Translation | Contributors |
+| --- | --- | --- |
+| [English (en)](locales/en.json) | <img src="assets/i18n/status/en.svg" alt="English source: 1289 valid strings."> Complete | - |
+| [Deutsch (de)](locales/de.json) | <img src="assets/i18n/status/de.svg" alt="Deutsch (de): 1274 accepted, 0 review, 15 missing; 98.8%."> 98.8% | [TarekLP](https://github.com/TarekLP) |
+| [Русский (ru)](locales/ru.json) | <img src="assets/i18n/status/ru.svg" alt="Русский (ru): 1286 accepted, 0 review, 3 missing; 99.8%."> 99.8% | [ShulhaOleh](https://github.com/ShulhaOleh) |
+| [Українська (uk)](locales/uk.json) | <img src="assets/i18n/status/uk.svg" alt="Українська (uk): 1286 accepted, 0 review, 3 missing; 99.8%."> 99.8% | [ShevRuslan1](https://github.com/ShevRuslan1) |
+| [简体中文 (zh-CN)](locales/zh-CN.json) | <img src="assets/i18n/status/zh-CN.svg" alt="简体中文 (zh-CN): 1269 accepted, 0 review, 20 missing; 98.4%."> 98.4% | [tozetsu](https://github.com/tozetsu) |
+
+<div class="i18n-status-legend"><img src="assets/i18n/status/legend/accepted.svg" alt=""> Accepted <img src="assets/i18n/status/legend/review.svg" alt=""> Review <img src="assets/i18n/status/legend/missing.svg" alt=""> Missing</div>
+
+</div>
+
+To improve an existing language or add a new one, follow the
+[translation guide](locales/README.md).
+
+<!-- TRANSLATION_STATUS_END -->
 
 ## Community and support
 
-* Report reproducible bugs through [GitHub Issues](https://github.com/RefractMC/Refract_MC/issues).
-* Join the [Refract Discord](https://discord.gg/tE8s5VaWmS) for community help and project discussion.
-* Read the [security policy](SECURITY.md) before reporting a vulnerability.
-* Review the [contribution guide](CONTRIBUTING.md) before opening a pull request.
+- Report reproducible bugs through [GitHub Issues](https://github.com/RefractMC/Refract_MC/issues).
+- Join the [Refract Discord](https://discord.gg/tE8s5VaWmS) for community help and project discussion.
+- Read the [security policy](SECURITY.md) before reporting a vulnerability.
+- Review the [contribution guide](CONTRIBUTING.md) before opening a pull request.
 
 <p align="left">
   <a href="https://discord.gg/tE8s5VaWmS">

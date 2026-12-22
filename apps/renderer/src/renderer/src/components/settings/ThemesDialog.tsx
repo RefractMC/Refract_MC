@@ -3,14 +3,15 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { Button } from '@/components/ui/Button'
 import { useT } from '@/i18n'
 import { useThemeStore } from '@/stores/theme'
-import { api, supportsFilePicker } from '@/lib/api'
+import { api, supportsFilePicker, themeAtStartup } from '@/lib/api'
 import type { ThemeColors, ThemeDefinition } from '@/lib/theme-types'
-import { formatHexAlpha, parseHexAlpha } from '@/lib/theme-color'
+import { colorAlpha, formatHexAlpha, parseHexAlpha } from '@/lib/theme-color'
 import darkTheme from '@/lib/themes/dark.json'
 import lightTheme from '@/lib/themes/light.json'
 
 interface Props {
   open: boolean
+  windowTransparency: boolean | undefined
   onOpenChange: (open: boolean) => void
 }
 
@@ -56,7 +57,10 @@ function cssUrl(value: string): string {
 }
 
 function slugify(name: string): string {
-  const base = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+  const base = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
   const rand = Math.random().toString(36).slice(2, 6)
   return `${base || 'theme'}-${rand}`
 }
@@ -66,7 +70,37 @@ function sliderStyle(value: number, min: number, max: number): CSSProperties {
   return { '--fill': `${Math.max(0, Math.min(100, fill))}%` } as CSSProperties
 }
 
-export function ThemesDialog({ open, onOpenChange }: Props) {
+function RestartThemeButton({ theme }: { theme: ThemeDefinition }) {
+  const t = useT()
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function restart(button: HTMLButtonElement) {
+    setPending(true)
+    setError(null)
+    try {
+      await api.theme.setStartupBackground(theme.id, theme.colors['bg-base'])
+      // The user may have opened the editor or changed themes during the write.
+      if (!button.isConnected || useThemeStore.getState().activeTheme !== theme) return
+      await api.window.restart()
+    } catch {
+      setError(t.themes.restartFailed)
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <>
+      <Button size="sm" disabled={pending} onClick={(event) => restart(event.currentTarget)}>
+        {t.titleBar.restartNow}
+      </Button>
+      {error && <span>{error}</span>}
+    </>
+  )
+}
+
+export function ThemesDialog({ open, onOpenChange, windowTransparency }: Props) {
   const t = useT()
   const activeThemeId = useThemeStore((s) => s.activeThemeId)
   const activeTheme = useThemeStore((s) => s.activeTheme)
@@ -85,12 +119,39 @@ export function ThemesDialog({ open, onOpenChange }: Props) {
   const [editingThemeId, setEditingThemeId] = useState<string | null>(null)
   const [draftName, setDraftName] = useState(t.themes.defaultName)
   const [draftColors, setDraftColors] = useState<ThemeColors>(() => ({ ...activeTheme.colors }))
-  const [draftBackgroundImage, setDraftBackgroundImage] = useState(activeTheme.backgroundImage ?? '')
-  const [draftBackgroundOpacity, setDraftBackgroundOpacity] = useState(activeTheme.backgroundOpacity ?? 0.34)
+  const [draftBackgroundImage, setDraftBackgroundImage] = useState(
+    activeTheme.backgroundImage ?? ''
+  )
+  const [draftBackgroundOpacity, setDraftBackgroundOpacity] = useState(
+    activeTheme.backgroundOpacity ?? 0.34
+  )
   const [draftBackgroundBlur, setDraftBackgroundBlur] = useState(activeTheme.backgroundBlur ?? 0)
   const [draftBackgroundDim, setDraftBackgroundDim] = useState(activeTheme.backgroundDim ?? 0.42)
-  const [draftDisableGradients, setDraftDisableGradients] = useState(activeTheme.disableGradients ?? false)
+  const [draftDisableGradients, setDraftDisableGradients] = useState(
+    activeTheme.disableGradients ?? false
+  )
   const [draftWindowBlur, setDraftWindowBlur] = useState(activeTheme.windowBlur ?? false)
+
+  const colors = creating ? draftColors : activeTheme.colors
+  const seeThrough = colorAlpha(colors['bg-base']) < 1
+
+  function renderRestartNote() {
+    if (!themeAtStartup || seeThrough === transparencyActive) return null
+    if (seeThrough && windowTransparency === undefined) return null
+    const disabled = seeThrough && !windowTransparency
+    const message = disabled
+      ? t.themes.transparencyUnavailable
+      : seeThrough
+        ? t.themes.transparencyRestart
+        : t.themes.opaqueRestart
+
+    return (
+      <div className="theme-section-note flex flex-wrap items-center gap-2" role="status">
+        <span>{message}</span>
+        {!creating && !disabled && <RestartThemeButton key={activeTheme.id} theme={activeTheme} />}
+      </div>
+    )
+  }
 
   function selectBuiltin(id: 'dark' | 'light') {
     applyBuiltin(id)
@@ -161,7 +222,7 @@ export function ThemesDialog({ open, onOpenChange }: Props) {
           }
         : {}),
     }
-    addCustomTheme(theme)        // also applies it
+    addCustomTheme(theme) // also applies it
     setEditingThemeId(null)
     setCreating(false)
   }
@@ -170,7 +231,9 @@ export function ThemesDialog({ open, onOpenChange }: Props) {
     const active = activeThemeId === theme.id
     return (
       <button
-        onClick={() => (builtin ? selectBuiltin(theme.id as 'dark' | 'light') : selectCustom(theme))}
+        onClick={() =>
+          builtin ? selectBuiltin(theme.id as 'dark' | 'light') : selectCustom(theme)
+        }
         className="theme-card"
         data-active={active ? 'true' : 'false'}
       >
@@ -182,8 +245,16 @@ export function ThemesDialog({ open, onOpenChange }: Props) {
               <span
                 role="button"
                 tabIndex={0}
-                onClick={(e) => { e.stopPropagation(); startEdit(theme) }}
-                onKeyDown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); startEdit(theme) } }}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  startEdit(theme)
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.stopPropagation()
+                    startEdit(theme)
+                  }
+                }}
                 title={t.themes.editTip}
                 className="theme-card-action theme-card-edit"
               >
@@ -194,8 +265,16 @@ export function ThemesDialog({ open, onOpenChange }: Props) {
               <span
                 role="button"
                 tabIndex={0}
-                onClick={(e) => { e.stopPropagation(); removeCustomTheme(theme.id) }}
-                onKeyDown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); removeCustomTheme(theme.id) } }}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  removeCustomTheme(theme.id)
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.stopPropagation()
+                    removeCustomTheme(theme.id)
+                  }
+                }}
                 title={t.themes.deleteTip}
                 className="theme-card-action theme-card-delete"
               >
@@ -213,15 +292,25 @@ export function ThemesDialog({ open, onOpenChange }: Props) {
           <div
             aria-hidden
             className="theme-bg-thumb"
-            style={{ backgroundImage: `linear-gradient(rgba(0,0,0,.20), rgba(0,0,0,.20)), ${cssUrl(theme.backgroundImage)}` }}
+            style={{
+              backgroundImage: `linear-gradient(rgba(0,0,0,.20), rgba(0,0,0,.20)), ${cssUrl(theme.backgroundImage)}`,
+            }}
           />
         )}
         {!builtin && (
           <span
             role="button"
             tabIndex={0}
-            onClick={(e) => { e.stopPropagation(); removeCustomTheme(theme.id) }}
-            onKeyDown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); removeCustomTheme(theme.id) } }}
+            onClick={(e) => {
+              e.stopPropagation()
+              removeCustomTheme(theme.id)
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.stopPropagation()
+                removeCustomTheme(theme.id)
+              }
+            }}
             title={t.themes.deleteTip}
             className="theme-card-action theme-card-delete"
           >
@@ -233,7 +322,16 @@ export function ThemesDialog({ open, onOpenChange }: Props) {
   }
 
   return (
-    <Dialog.Root open={open} onOpenChange={(v) => { if (!v) { setCreating(false); setEditingThemeId(null) } onOpenChange(v) }}>
+    <Dialog.Root
+      open={open}
+      onOpenChange={(v) => {
+        if (!v) {
+          setCreating(false)
+          setEditingThemeId(null)
+        }
+        onOpenChange(v)
+      }}
+    >
       <Dialog.Portal>
         <Dialog.Overlay className="theme-overlay" />
         <Dialog.Content aria-label={t.themes.title} className="ni-dialog theme-dialog">
@@ -245,13 +343,22 @@ export function ThemesDialog({ open, onOpenChange }: Props) {
                   {t.themes.subtitle}
                 </Dialog.Description>
               </div>
-              {!creating && <Button size="sm" onClick={startCreate}>{t.themes.create}</Button>}
+              {!creating && (
+                <Button size="sm" onClick={startCreate}>
+                  {t.themes.create}
+                </Button>
+              )}
             </div>
 
+            {!creating && renderRestartNote()}
             {!creating ? (
               <div className="theme-card-grid">
-                {builtins.map((t) => <ThemeCard key={t.id} theme={t} builtin />)}
-                {customThemes.map((t) => <ThemeCard key={t.id} theme={t} builtin={false} />)}
+                {builtins.map((t) => (
+                  <ThemeCard key={t.id} theme={t} builtin />
+                ))}
+                {customThemes.map((t) => (
+                  <ThemeCard key={t.id} theme={t} builtin={false} />
+                ))}
               </div>
             ) : (
               <div className="theme-editor">
@@ -275,16 +382,28 @@ export function ThemesDialog({ open, onOpenChange }: Props) {
                             className="theme-color-input"
                             type="color"
                             value={parsed?.hex ?? '#000000'}
-                            onChange={(e) => setDraftColors((c) => ({ ...c, [key]: formatHexAlpha(e.target.value, alpha) }))}
+                            onChange={(e) =>
+                              setDraftColors((c) => ({
+                                ...c,
+                                [key]: formatHexAlpha(e.target.value, alpha),
+                              }))
+                            }
                           />
-                          <span className="theme-color-chip" style={{ '--chip-color': draftColors[key] } as CSSProperties} />
+                          <span
+                            className="theme-color-chip"
+                            style={{ '--chip-color': draftColors[key] } as CSSProperties}
+                          />
                           <span className="theme-color-name">{t.themes[labelKey]}</span>
-                          <span className="theme-color-value">{parsed?.hex ?? draftColors[key]}</span>
+                          <span className="theme-color-value">
+                            {parsed?.hex ?? draftColors[key]}
+                          </span>
                         </label>
                         <div className="theme-color-alpha">
                           <input
                             className="theme-alpha-slider"
-                            style={{ '--alpha-color': parsed?.hex ?? 'transparent' } as CSSProperties}
+                            style={
+                              { '--alpha-color': parsed?.hex ?? 'transparent' } as CSSProperties
+                            }
                             type="range"
                             min={0}
                             max={1}
@@ -292,10 +411,17 @@ export function ThemesDialog({ open, onOpenChange }: Props) {
                             value={alpha}
                             disabled={!parsed}
                             aria-label={`${t.themes[labelKey]}: ${t.themes.alpha(Math.round(alpha * 100))}`}
-                            onChange={(e) => parsed && setDraftColors((c) => ({ ...c, [key]: formatHexAlpha(parsed.hex, Number(e.target.value)) }))}
+                            onChange={(e) =>
+                              parsed &&
+                              setDraftColors((c) => ({
+                                ...c,
+                                [key]: formatHexAlpha(parsed.hex, Number(e.target.value)),
+                              }))
+                            }
                           />
                           <span className="theme-color-value">{Math.round(alpha * 100)}%</span>
                         </div>
+                        {key === 'bg-base' && renderRestartNote()}
                       </div>
                     )
                   })}
@@ -307,13 +433,19 @@ export function ThemesDialog({ open, onOpenChange }: Props) {
                       min={0}
                       max={24}
                       value={parseInt(draftColors.radius) || 0}
-                      onChange={(e) => setDraftColors((c) => ({ ...c, radius: `${e.target.value}px` }))}
+                      onChange={(e) =>
+                        setDraftColors((c) => ({ ...c, radius: `${e.target.value}px` }))
+                      }
                     />
                   </label>
                 </div>
-                <div className="theme-section-note">
-                  {transparencyActive ? t.themes.transparencyHint : t.themes.transparencyUnavailable}
-                </div>
+                {(!themeAtStartup || (transparencyActive && seeThrough)) && (
+                  <div className="theme-section-note">
+                    {transparencyActive
+                      ? t.themes.transparencyHint
+                      : t.themes.transparencyUnavailable}
+                  </div>
+                )}
 
                 <label className="theme-option-row">
                   <input
@@ -347,7 +479,9 @@ export function ThemesDialog({ open, onOpenChange }: Props) {
                       <div className="theme-section-title">{t.themes.bgImage}</div>
                       <div className="theme-section-note">{t.themes.bgImageDesc}</div>
                     </div>
-                    <Button variant="secondary" size="sm" onClick={chooseBackgroundImage}>{t.themes.chooseImage}</Button>
+                    <Button variant="secondary" size="sm" onClick={chooseBackgroundImage}>
+                      {t.themes.chooseImage}
+                    </Button>
                     <input
                       ref={backgroundInputRef}
                       type="file"
@@ -370,12 +504,14 @@ export function ThemesDialog({ open, onOpenChange }: Props) {
                   {draftBackgroundImage && (
                     <div
                       className="theme-bg-preview"
-                      style={{
-                        '--theme-preview-image': cssUrl(draftBackgroundImage),
-                        '--theme-preview-opacity': draftBackgroundOpacity,
-                        '--theme-preview-blur': `${draftBackgroundBlur}px`,
-                        '--theme-preview-dim': draftBackgroundDim,
-                      } as CSSProperties}
+                      style={
+                        {
+                          '--theme-preview-image': cssUrl(draftBackgroundImage),
+                          '--theme-preview-opacity': draftBackgroundOpacity,
+                          '--theme-preview-blur': `${draftBackgroundBlur}px`,
+                          '--theme-preview-dim': draftBackgroundDim,
+                        } as CSSProperties
+                      }
                     >
                       <div className="theme-bg-preview-card">
                         <div className="theme-bg-preview-title">{t.themes.preview}</div>
@@ -387,35 +523,77 @@ export function ThemesDialog({ open, onOpenChange }: Props) {
                   <div className="theme-slider-grid">
                     <label className="theme-slider-field">
                       <span>{t.themes.imageOpacity(Math.round(draftBackgroundOpacity * 100))}</span>
-                      <input className="ni-slider" style={sliderStyle(draftBackgroundOpacity, 0.1, 0.8)} type="range" min={0.1} max={0.8} step={0.05} value={draftBackgroundOpacity} onChange={(e) => setDraftBackgroundOpacity(Number(e.target.value))} />
+                      <input
+                        className="ni-slider"
+                        style={sliderStyle(draftBackgroundOpacity, 0.1, 0.8)}
+                        type="range"
+                        min={0.1}
+                        max={0.8}
+                        step={0.05}
+                        value={draftBackgroundOpacity}
+                        onChange={(e) => setDraftBackgroundOpacity(Number(e.target.value))}
+                      />
                     </label>
                     <label className="theme-slider-field">
                       <span>{t.themes.backgroundDim(Math.round(draftBackgroundDim * 100))}</span>
-                      <input className="ni-slider" style={sliderStyle(draftBackgroundDim, 0.15, 0.75)} type="range" min={0.15} max={0.75} step={0.05} value={draftBackgroundDim} onChange={(e) => setDraftBackgroundDim(Number(e.target.value))} />
+                      <input
+                        className="ni-slider"
+                        style={sliderStyle(draftBackgroundDim, 0.15, 0.75)}
+                        type="range"
+                        min={0.15}
+                        max={0.75}
+                        step={0.05}
+                        value={draftBackgroundDim}
+                        onChange={(e) => setDraftBackgroundDim(Number(e.target.value))}
+                      />
                     </label>
                     <label className="theme-slider-field">
                       <span>{t.themes.blur(draftBackgroundBlur)}</span>
-                      <input className="ni-slider" style={sliderStyle(draftBackgroundBlur, 0, 16)} type="range" min={0} max={16} step={1} value={draftBackgroundBlur} onChange={(e) => setDraftBackgroundBlur(Number(e.target.value))} />
+                      <input
+                        className="ni-slider"
+                        style={sliderStyle(draftBackgroundBlur, 0, 16)}
+                        type="range"
+                        min={0}
+                        max={16}
+                        step={1}
+                        value={draftBackgroundBlur}
+                        onChange={(e) => setDraftBackgroundBlur(Number(e.target.value))}
+                      />
                     </label>
                   </div>
 
                   {draftBackgroundImage && (
                     <div className="theme-bg-remove">
-                      <Button variant="ghost" size="sm" onClick={() => setDraftBackgroundImage('')}>{t.themes.removeImage}</Button>
+                      <Button variant="ghost" size="sm" onClick={() => setDraftBackgroundImage('')}>
+                        {t.themes.removeImage}
+                      </Button>
                     </div>
                   )}
                 </div>
 
                 <div className="theme-footer-actions">
-                  <Button variant="outline" size="sm" onClick={() => { setCreating(false); setEditingThemeId(null) }}>{t.themes.cancel}</Button>
-                  <Button size="sm" onClick={saveDraft}>{editingThemeId ? t.themes.saveChanges : t.themes.createApply}</Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setCreating(false)
+                      setEditingThemeId(null)
+                    }}
+                  >
+                    {t.themes.cancel}
+                  </Button>
+                  <Button size="sm" onClick={saveDraft}>
+                    {editingThemeId ? t.themes.saveChanges : t.themes.createApply}
+                  </Button>
                 </div>
               </div>
             )}
 
             {!creating && (
               <div className="theme-footer-actions">
-                <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>{t.themes.done}</Button>
+                <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
+                  {t.themes.done}
+                </Button>
               </div>
             )}
           </div>

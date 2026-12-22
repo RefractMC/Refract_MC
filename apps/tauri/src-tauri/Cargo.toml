@@ -1,6 +1,6 @@
 [package]
 name = "refract-tauri"
-version = "1.5.0"
+version = "1.5.2"
 description = "Refract Minecraft Launcher"
 edition = "2021"
 
@@ -27,16 +27,15 @@ dirs = "7"
 # rustls avoids a native OpenSSL dependency on Windows; stream = chunked download.
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream", "json", "multipart"] }
 futures-util = "0.3"
-# Already in the tree via tauri/reqwest; direct dep for sleep in retry/backoff
-# and the Downloads-folder poll of the blocked-mod resolver.
-tokio = { version = "1", features = ["time", "sync", "process", "io-util"] }
+# Async I/O, deadlines, process handling, and retry/backoff.
+tokio = { version = "1", features = ["time", "sync", "process", "io-util", "net"] }
 uuid = { version = "1", features = ["v4"] }
 chrono = "0.4"
 # Production token storage: an iota_stronghold vault unlocked by a random master
 # key kept in the OS keyring — tokens are handled only in Rust, never in JS.
 iota_stronghold = "2"
 keyring = { version = "3", features = ["windows-native", "apple-native", "linux-native"] }
-rand = "0.8"
+rand = "0.10"
 hex = "0.4"
 sha1 = "0.11"
 sha2 = "0.11"
@@ -54,7 +53,16 @@ fastnbt = "2"
 windows-sys = { version = "0.61", features = ["Wdk_System_SystemServices", "Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_System_Registry", "Win32_System_SystemInformation"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
+# Has to stay on the version Tauri uses, because both handle the same window objects.
+gtk = "0.18"
+webkit2gtk-sys = "2"
 zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
+
+# Stronghold needs windows 0.36 bindings. Its x64 MSVC import library
+# resolves WaitOnAddress to vertdll, crashing desktop threads on Rust 1.100.
+# Remove once Stronghold upgrades windows. See rust-lang/rust#165915.
+[patch.crates-io]
+windows_x86_64_msvc = { path = "compat/windows_x86_64_msvc" }
 
 [profile.release]
 lto = true

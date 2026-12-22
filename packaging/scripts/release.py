@@ -42,17 +42,42 @@ def release_notes(tag, text):
     return f"## Refract {version}\n\n{section}\n"
 
 
+def github_body(notes):
+    # GitHub links plain #N and @login and builds the release's contributor avatars from them.
+    def plain(match):
+        label, url = match[1], match[2]
+        target = label[1:]
+        expected = f"https://github.com/{REPO}/pull/{target}" if label[0] == "#" else f"https://github.com/{target}"
+        return label if url == expected else match[0]
+
+    return re.sub(r"(?<![!\\])\[(#[0-9]+|@[A-Za-z0-9][A-Za-z0-9-]{0,38})\]\(([^()\s]+)\)", plain, notes)
+
+
+VERSION_JSON = ("apps/renderer/package.json", "apps/tauri/package.json", "apps/tauri/src-tauri/tauri.conf.json")
+VERSION_CARGO = ("apps/tauri/src-tauri/Cargo.toml", "apps/tauri/src-tauri/Cargo.lock")
+
+
+def app_versions(root=ROOT):
+    versions = {}
+    for name in VERSION_JSON:
+        versions[name] = json.loads((root / name).read_text(encoding="utf-8"))["version"]
+    for name in VERSION_CARGO:
+        data = tomllib.loads((root / name).read_text(encoding="utf-8"))
+        packages = data["package"] if name.endswith("lock") else [data["package"]]
+        found = [p["version"] for p in packages if p["name"] == "refract-tauri"]
+        versions[name] = found[0] if len(found) == 1 else None
+    return versions
+
+
 def version_metadata(tag, root=ROOT):
     version = parse_tag(tag)
-    for name in ("apps/renderer/package.json", "apps/tauri/package.json", "apps/tauri/src-tauri/tauri.conf.json"):
-        if json.loads((root / name).read_text(encoding="utf-8"))["version"] != version:
+    for name, found in app_versions(root).items():
+        if found != version:
             raise ValueError(f"{name} does not match {tag}")
-    for name in ("Cargo.toml", "Cargo.lock"):
-        data = tomllib.loads((root / "apps/tauri/src-tauri" / name).read_text(encoding="utf-8"))
-        packages = data["package"] if name.endswith("lock") else [data["package"]]
-        if [p["version"] for p in packages if p["name"] == "refract-tauri"] != [version]:
-            raise ValueError(f"{name} does not match {tag}")
-    return release_notes(tag, (root / "CHANGELOG.md").read_text(encoding="utf-8"))
+    changes = root / ".changes"
+    if changes.is_dir() and any(changes.iterdir()):
+        raise ValueError(f"Uncollected changelog entries for {tag}. Run changelog.py prepare {tag} --write before tagging.")
+    return github_body(release_notes(tag, (root / "CHANGELOG.md").read_text(encoding="utf-8")))
 
 
 def manifest_for(tag, notes, directory):
@@ -94,13 +119,27 @@ def draft_id(tag, notes, pages):
     return ""
 
 
+def utf16_length(text):
+    # Discord counts the description limit in UTF-16 code units.
+    return len(text.encode("utf-16-le")) // 2
+
+
 def discord_payload(tag, text, url=None):
     section = release_notes(tag, text).split("\n", 2)[2].strip()
     url = url or f"https://github.com/{REPO}/releases/tag/{tag}"
-    if len(section.encode("utf-16-le")) // 2 > 3900:
+    if utf16_length(section) > 3900:
         suffix = f"…\n\n[Full changelog]({url})"
-        budget = 3900 - len(suffix.encode("utf-16-le")) // 2
-        section = section.encode("utf-16-le")[:budget * 2].decode("utf-16-le", errors="ignore") + suffix
+        budget = 3900 - utf16_length(suffix)
+        kept = []
+        # Whole lines, so the cut never splits a Markdown link.
+        for line in section.splitlines():
+            if utf16_length("\n".join([*kept, line]).rstrip() + "\n\n") > budget:
+                break
+            kept.append(line)
+        if kept:
+            section = "\n".join(kept).rstrip() + "\n\n" + suffix
+        else:
+            section = section.encode("utf-16-le")[:budget * 2].decode("utf-16-le", errors="ignore") + suffix
     return {"username": "Refract Releases", "embeds": [{
         "title": f"Refract {parse_tag(tag)} released", "url": url,
         "description": section, "color": 9131006, "footer": {"text": "Refract Launcher"},

@@ -10,7 +10,13 @@ interface Props {
 }
 
 // Named export kept for lazy() wrapper; add default export so React.lazy works
-export function SkinViewer3D({ skinUrl, width = 180, height = 280, walk = true, rotate = true }: Props) {
+export function SkinViewer3D({
+  skinUrl,
+  width = 180,
+  height = 280,
+  walk = true,
+  rotate = true,
+}: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const viewerRef = useRef<SkinViewer | null>(null)
 
@@ -41,7 +47,11 @@ export function SkinViewer3D({ skinUrl, width = 180, height = 280, walk = true, 
       // hits its ~16-context limit and the whole webview stalls. Force the
       // context loss to release the GPU resources immediately, then drop the
       // now-unusable canvas.
-      try { viewer.renderer.forceContextLoss() } catch { /* ignore */ }
+      try {
+        viewer.renderer.forceContextLoss()
+      } catch {
+        /* ignore */
+      }
       viewer.dispose()
       viewerRef.current = null
       canvas.remove()

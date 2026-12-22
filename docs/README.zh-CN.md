@@ -104,16 +104,16 @@ curl -fsSL https://refractmc.net/install.sh | sh
   </a>
 </p>
 
-| 平台                   | 下载包                                                                                                                 |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Windows 10/11          | [下载 `.exe`](https://github.com/RefractMC/Refract_MC/releases/latest/download/Refract-Windows-x64.exe)                |
-| macOS — Apple Silicon  | [下载 ARM64 `.dmg`](https://github.com/RefractMC/Refract_MC/releases/latest/download/Refract-macOS-arm64.dmg)          |
-| macOS — Intel          | [下载 Intel `.dmg`](https://github.com/RefractMC/Refract_MC/releases/latest/download/Refract-macOS-x64.dmg)            |
-| Linux — AppImage       | [下载 `.AppImage`](https://github.com/RefractMC/Refract_MC/releases/latest/download/Refract-Linux-x86_64.AppImage)     |
-| Linux — Debian/Ubuntu  | [下载 `.deb`](https://github.com/RefractMC/Refract_MC/releases/latest/download/Refract-Linux-amd64.deb)                |
-| Linux — Fedora         | [下载 `.rpm`](https://github.com/RefractMC/Refract_MC/releases/latest/download/Refract-Linux-x86_64.rpm)               |
-| Linux — Arch/AUR       | [`yay -S refract-launcher-bin`](https://aur.archlinux.org/packages/refract-launcher-bin)                               |
-| 其他包                 | [查看最新版本](https://github.com/RefractMC/Refract_MC/releases/latest)                                                 |
+| 平台                  | 下载包                                                                                                             |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Windows 10/11         | [下载 `.exe`](https://github.com/RefractMC/Refract_MC/releases/latest/download/Refract-Windows-x64.exe)            |
+| macOS — Apple Silicon | [下载 ARM64 `.dmg`](https://github.com/RefractMC/Refract_MC/releases/latest/download/Refract-macOS-arm64.dmg)      |
+| macOS — Intel         | [下载 Intel `.dmg`](https://github.com/RefractMC/Refract_MC/releases/latest/download/Refract-macOS-x64.dmg)        |
+| Linux — AppImage      | [下载 `.AppImage`](https://github.com/RefractMC/Refract_MC/releases/latest/download/Refract-Linux-x86_64.AppImage) |
+| Linux — Debian/Ubuntu | [下载 `.deb`](https://github.com/RefractMC/Refract_MC/releases/latest/download/Refract-Linux-amd64.deb)            |
+| Linux — Fedora        | [下载 `.rpm`](https://github.com/RefractMC/Refract_MC/releases/latest/download/Refract-Linux-x86_64.rpm)           |
+| Linux — Arch/AUR      | [`yay -S refract-launcher-bin`](https://aur.archlinux.org/packages/refract-launcher-bin)                           |
+| 其他包                | [查看最新版本](https://github.com/RefractMC/Refract_MC/releases/latest)                                            |
 
 > [!NOTE]
 > macOS 构建目前未签名。首次启动时，请右键点击 Refract，
@@ -135,10 +135,10 @@ React 渲染层负责启动器体验。Tauri 和 Rust 提供原生外壳、安�
 
 ### 前置要求
 
-* [Node.js](https://nodejs.org/) 20 或更高版本
-* [pnpm](https://pnpm.io/) 9 或更高版本
-* [Rust](https://www.rust-lang.org/tools/install) stable
-* 对应操作系统的 [Tauri 前置依赖](https://v2.tauri.app/start/prerequisites/)
+- [Node.js](https://nodejs.org/) 20 或更高版本
+- [pnpm](https://pnpm.io/) 9 或更高版本
+- [Rust](https://www.rust-lang.org/tools/install) stable
+- 对应操作系统的 [Tauri 前置依赖](https://v2.tauri.app/start/prerequisites/)
 
 Windows 打包还需要 WebView2 和 Microsoft C++ 构建工具。
 
@@ -162,12 +162,12 @@ pnpm build
 <details>
 <summary><strong>仓库结构</strong></summary>
 
-* `apps/renderer` 包含共享的 React 渲染层。
-* `apps/tauri` 包含 Tauri 外壳和 Rust 后端。
-* `packages/core` 包含共享的启动器逻辑。
-* `packages/plugin-api` 包含公共插件 API。
-* `locales` 包含翻译文件。
-* `docs` 包含项目文档。
+- `apps/renderer` 包含共享的 React 渲染层。
+- `apps/tauri` 包含 Tauri 外壳和 Rust 后端。
+- `packages/core` 包含共享的启动器逻辑。
+- `packages/plugin-api` 包含公共插件 API。
+- `locales` 包含翻译文件。
+- `docs` 包含项目文档。
 
 </details>
 
@@ -180,10 +180,10 @@ Refract 将用户界面字符串存放在 [`locales`](../locales) 目录中。�
 
 ## 社区与支持
 
-* 通过 [GitHub Issues](https://github.com/RefractMC/Refract_MC/issues) 报告可复现的 bug。
-* 加入 [Refract Discord](https://discord.gg/tE8s5VaWmS) 寻求社区帮助、参与项目讨论。
-* 报告漏洞前请阅读 [安全策略](../SECURITY.md)。
-* 提交 pull request 前请阅读 [贡献指南](../CONTRIBUTING.md)。
+- 通过 [GitHub Issues](https://github.com/RefractMC/Refract_MC/issues) 报告可复现的 bug。
+- 加入 [Refract Discord](https://discord.gg/tE8s5VaWmS) 寻求社区帮助、参与项目讨论。
+- 报告漏洞前请阅读 [安全策略](../SECURITY.md)。
+- 提交 pull request 前请阅读 [贡献指南](../CONTRIBUTING.md)。
 
 <p align="left">
   <a href="https://discord.gg/tE8s5VaWmS">

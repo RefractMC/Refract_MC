@@ -4,16 +4,16 @@ Refract’s official release pipeline builds signed or unsigned Tauri artifacts
 for Windows, macOS, and Linux. Stable release aliases are byte-identical copies
 of the generated bundles and are the URLs consumed by package manifests.
 
-| Platform / repository | Status | Package name | Automated | Source |
-| --- | --- | --- | --- | --- |
-| GitHub Releases | Existing | Refract | Yes | official |
-| Windows MSIX | Optional/manual; certificate-gated | `Refract-Windows-x64.msix` | Manual workflow | packaging/msix |
-| AUR | Existing | `refract-launcher-bin` | Yes, on published releases | official |
-| Homebrew Cask | Submitted upstream ([PR #282100](https://github.com/Homebrew/homebrew-cask/pull/282100)) | `refract` | Hashes can be refreshed by script | upstream review |
-| Scoop | Submitted upstream ([PR #18562](https://github.com/ScoopInstaller/Extras/pull/18562)) | `refract` | Hashes can be refreshed by script | upstream review |
-| Chocolatey | Ready for upstream submission | `refract` | Hashes can be refreshed by script | local package |
-| nixpkgs | Partially prepared; submission needs maintainer follow-up | `refract` | Source/hash refresh script | upstream review |
-| Flathub | Blocked pending sandbox design | — | No | evaluation only |
+| Platform / repository | Status                                                                                   | Package name               | Automated                         | Source          |
+| --------------------- | ---------------------------------------------------------------------------------------- | -------------------------- | --------------------------------- | --------------- |
+| GitHub Releases       | Existing                                                                                 | Refract                    | Yes                               | official        |
+| Windows MSIX          | Optional/manual; certificate-gated                                                       | `Refract-Windows-x64.msix` | Manual workflow                   | packaging/msix  |
+| AUR                   | Existing                                                                                 | `refract-launcher-bin`     | Yes, on published releases        | official        |
+| Homebrew Cask         | Submitted upstream ([PR #282100](https://github.com/Homebrew/homebrew-cask/pull/282100)) | `refract`                  | Hashes can be refreshed by script | upstream review |
+| Scoop                 | Submitted upstream ([PR #18562](https://github.com/ScoopInstaller/Extras/pull/18562))    | `refract`                  | Hashes can be refreshed by script | upstream review |
+| Chocolatey            | Ready for upstream submission                                                            | `refract`                  | Hashes can be refreshed by script | local package   |
+| nixpkgs               | Partially prepared; submission needs maintainer follow-up                                | `refract`                  | Source/hash refresh script        | upstream review |
+| Flathub               | Blocked pending sandbox design                                                           | —                          | No                                | evaluation only |
 
 “Ready” means the repository contains reviewable metadata; it does not mean an
 upstream repository has accepted or published the package.
@@ -22,15 +22,16 @@ upstream repository has accepted or published the package.
 
 The authoritative desktop version is synchronized in
 `apps/tauri/src-tauri/tauri.conf.json`, `apps/tauri/src-tauri/Cargo.toml`, and
-`apps/tauri/package.json`. The root `package.json` version is historical. The
+`apps/tauri/package.json`. `pnpm release` updates them together, as described in
+`apps/tauri/RELEASING.md`. The root `package.json` version is historical. The
 bundle identifier and Linux desktop/application ID are `com.refract`, the macOS
 application is `Refract.app`, and the Windows artifact is the Tauri NSIS
 installer. The release workflow publishes
 these stable aliases:
 
-* `Refract-Windows-x64.exe`
-* `Refract-macOS-arm64.dmg` and `Refract-macOS-x64.dmg`
-* `Refract-Linux-x86_64.AppImage`, `Refract-Linux-amd64.deb`, and
+- `Refract-Windows-x64.exe`
+- `Refract-macOS-arm64.dmg` and `Refract-macOS-x64.dmg`
+- `Refract-Linux-x86_64.AppImage`, `Refract-Linux-amd64.deb`, and
   `Refract-Linux-x86_64.rpm`
 
 The executable is named `refract` on every platform (`mainBinaryName` in
@@ -106,27 +107,40 @@ The opt-in Nix test evaluates the generator's real dependency helper against a
 small source fixture without fetching a release or building its dependencies.
 It is skipped during ordinary offline test discovery.
 
-The Linux leg of `Regression Checks` runs the offline package-script tests and
-static metadata validation on every pull request and main push.
-`Packaging Checks` runs real Nix helper evaluation, flake checks, ARM evaluation, and the
-full x86_64-linux build on pull requests that change Nix, dependency, configuration,
-or helper files, and on every main push so source-only changes that break the Nix
-sandbox surface after one merge. Other pull requests use the cheap checks.
-The full build includes frozen offline pnpm installation and runs the Rust tests in
-the Nix sandbox with the dev profile (`checkType = "debug"`); the installed binary is
-still a release build. ARM evaluation does
-not verify an ARM build or launcher runtime behavior. CI detects stale current
-flake hashes without updating them. The generator verifies published-tag hashes
-when refreshing release metadata.
+Regression Checks runs the package-script tests and metadata validation when
+their inputs change. It calls Packaging Checks before and after merge for
+changes that affect the Nix package, including renderer, locale, and Rust
+source changes. Packaging Checks evaluates the metadata helper, runs flake
+checks, evaluates ARM, and builds the x86_64 package.
 
-After changing dependencies, the lockfile, or the Nix fetcher toolchain, refresh
-the current flake's `pnpmDeps.hash` in `nix/package.nix` deliberately:
+Changes to the AUR recipe or MSIX files run their syntax checks. AUR
+publishing and MSIX builds use their own release workflows.
 
-1. Temporarily set that hash to an empty string.
-2. Run `nix build --no-link --print-build-logs .#refract.pnpmDeps`.
-3. Copy the `got: sha256-...` value from the expected fixed-output hash mismatch
-   into that field. Other build failures do not establish a checksum.
-4. Repeat the dependency build, then run the full flake checks and package build.
+The package installs dependencies with frozen offline pnpm and runs the Rust
+tests in the Nix sandbox with the dev profile. The installed binary uses the
+release profile. ARM coverage here is evaluation. CI checks the flake's
+dependency hashes, and the metadata generator checks the hashes for the
+published tag it is packaging.
+
+The GitHub cache holds compiled Cargo dependencies for the release and test
+profiles. The key includes the Cargo manifests, lockfiles, local crate
+patches, and Nix inputs. Only runs on `main` seed it, so a PR with a new key
+compiles those dependencies from source. Every cache hit still builds the
+package and runs the sandboxed tests. The weekly regression run checks the
+cold path. To do the same on demand, dispatch Packaging Checks with `cold`
+enabled.
+
+After changing pnpm dependencies or the Nix fetcher toolchain, run this from the
+repository root on x86_64 Linux with Nix installed:
+
+```sh
+python3 -B packaging/scripts/update-packages.py --current-pnpm-hash
+```
+
+The command builds and verifies the dependency snapshot, then prints its hash.
+It uses the current Git flake source, so add newly created input files to Git
+before running it. Copy the printed hash into `pnpmDeps.hash` in
+`nix/package.nix`. Then run the flake checks and full package build.
 
 Keep this current-source hash separate from the published release's
 `packaging/nixpkgs/package.nix` hashes. Refresh the latter through the metadata
@@ -142,8 +156,8 @@ Chocolatey, and nixpkgs require separate upstream submissions and review.
 
 ## Upstream notes
 
-* Homebrew Cask: submit `packaging/homebrew/refract.rb` after running `brew audit --cask` and `brew style`. Current macOS releases are unsigned/not notarized, which may block official Cask acceptance until the existing signing hooks are configured.
-* Scoop: submit `packaging/scoop/refract.json` to the appropriate community bucket; the GUI NSIS installer is not a candidate for Scoop’s CLI-focused main bucket without maintainer approval.
-* Chocolatey: run `choco pack packaging/chocolatey/refract.nuspec`, then test the generated package with the real NSIS installer before submitting to the Community Repository.
-* nixpkgs: follow [`packaging/nixpkgs/SUBMISSION.md`](../packaging/nixpkgs/SUBMISSION.md) and add the expression to a nixpkgs checkout for review.
-* Flatpak: see [`packaging/flatpak/README.md`](../packaging/flatpak/README.md); no insecure broad filesystem manifest is provided.
+- Homebrew Cask: submit `packaging/homebrew/refract.rb` after running `brew audit --cask` and `brew style`. Current macOS releases are unsigned/not notarized, which may block official Cask acceptance until the existing signing hooks are configured.
+- Scoop: submit `packaging/scoop/refract.json` to the appropriate community bucket; the GUI NSIS installer is not a candidate for Scoop’s CLI-focused main bucket without maintainer approval.
+- Chocolatey: run `choco pack packaging/chocolatey/refract.nuspec`, then test the generated package with the real NSIS installer before submitting to the Community Repository.
+- nixpkgs: follow [`packaging/nixpkgs/SUBMISSION.md`](../packaging/nixpkgs/SUBMISSION.md) and add the expression to a nixpkgs checkout for review.
+- Flatpak: see [`packaging/flatpak/README.md`](../packaging/flatpak/README.md); no insecure broad filesystem manifest is provided.

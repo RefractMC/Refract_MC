@@ -1,0 +1,82 @@
+/* GTK 3 CSS. The radius, shadows and outline copy window.csd from libadwaita, so the
+   window matches GNOME's own apps. GTK sets every class here except refract-frame. */
+
+.refract-frame,
+.refract-frame decoration {
+  border-radius: 15px;
+}
+
+/* The page covers the window everywhere but the edge of each rounded corner, which
+   linux_frame.rs paints in the color of what the page shows there. The page draws its own
+   outline along the edges, so the title bar controls can reach the edge. */
+.refract-frame {
+  background: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+
+/* GTK gives even the empty title bar one row of pixels and paints it in the theme's color. */
+.refract-frame .titlebar {
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+
+/* The margin is the area outside the window that grabs the pointer to resize it. */
+.refract-frame decoration {
+  margin: 10px;
+  border: none;
+  box-shadow:
+    0 0 14px 5px rgba(0, 0, 0, 0.15),
+    0 0 5px 2px rgba(0, 0, 0, 0.1),
+    0 0 0 1px rgba(0, 0, 0, 0.05);
+}
+
+.refract-frame decoration:backdrop {
+  box-shadow:
+    0 0 14px 5px transparent,
+    0 0 10px 5px rgba(0, 0, 0, 0.08),
+    0 0 0 1px rgba(0, 0, 0, 0.05);
+  transition: box-shadow 200ms ease-out;
+}
+
+.refract-frame.tiled,
+.refract-frame.tiled-top,
+.refract-frame.tiled-right,
+.refract-frame.tiled-bottom,
+.refract-frame.tiled-left,
+.refract-frame.maximized,
+.refract-frame.fullscreen,
+.refract-frame.solid-csd,
+.refract-frame.tiled decoration,
+.refract-frame.tiled-top decoration,
+.refract-frame.tiled-right decoration,
+.refract-frame.tiled-bottom decoration,
+.refract-frame.tiled-left decoration,
+.refract-frame.maximized decoration,
+.refract-frame.fullscreen decoration,
+.refract-frame.solid-csd decoration {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* The transparent shadow keeps room to grab the edge two tiled windows share. */
+.refract-frame.tiled decoration,
+.refract-frame.tiled-top decoration,
+.refract-frame.tiled-right decoration,
+.refract-frame.tiled-bottom decoration,
+.refract-frame.tiled-left decoration {
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.15),
+    0 0 0 20px transparent;
+}
+
+/* GTK picks solid-csd on X11 without a compositor, where nothing outside the window can be
+   drawn. The page covers everything inside the border, so its own strips do the resizing.
+   This stays last because a tiled window can be solid-csd too, and GTK would then reserve
+   the transparent shadow above as a thick visible band. */
+.refract-frame.solid-csd decoration {
+  margin: 0;
+  padding: 0;
+  border: 1px solid #47413f;
+  box-shadow: none;
+}

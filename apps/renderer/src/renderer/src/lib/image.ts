@@ -13,7 +13,10 @@ export function compressImage(file: File, maxDim = 400): Promise<string> {
       URL.revokeObjectURL(url)
       resolve(canvas.toDataURL('image/jpeg', 0.85))
     }
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Failed to load image')) }
+    img.onerror = () => {
+      URL.revokeObjectURL(url)
+      reject(new Error('Failed to load image'))
+    }
     img.src = url
   })
 }

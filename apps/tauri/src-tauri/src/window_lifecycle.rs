@@ -44,6 +44,7 @@ enum ExitPhase {
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum ExitIntent {
     Quit,
+    Restart,
     Update,
 }
 
@@ -51,7 +52,7 @@ impl QuitRequest {
     fn acknowledge(&mut self, id: &str) -> Result<(), String> {
         if self.request_id != id
             || self.phase != ExitPhase::Waiting
-            || self.intent != ExitIntent::Quit
+            || self.intent == ExitIntent::Update
         {
             return Err("This quit request is no longer active.".into());
         }
@@ -61,7 +62,7 @@ impl QuitRequest {
     fn claim_finish(&mut self, id: &str) -> bool {
         if self.request_id == id
             && self.phase == ExitPhase::Ready
-            && self.intent == ExitIntent::Quit
+            && self.intent != ExitIntent::Update
         {
             self.phase = ExitPhase::Exiting;
             return true;
@@ -71,7 +72,7 @@ impl QuitRequest {
     fn claim_fallback(&mut self, id: &str) -> bool {
         if self.request_id == id
             && self.phase == ExitPhase::Waiting
-            && self.intent == ExitIntent::Quit
+            && self.intent != ExitIntent::Update
         {
             self.phase = ExitPhase::Exiting;
             return true;
@@ -81,7 +82,7 @@ impl QuitRequest {
     fn prepare_update(&mut self, id: &str) -> Result<(), String> {
         if self.request_id != id
             || self.phase != ExitPhase::Ready
-            || self.intent != ExitIntent::Quit
+            || self.intent == ExitIntent::Update
         {
             return Err("This update request is no longer active.".into());
         }
@@ -239,22 +240,47 @@ pub fn show(app: &AppHandle) {
     }
 }
 
-fn menu(app: &AppHandle, language: &str) -> Result<Menu<tauri::Wry>, String> {
-    let source = match language {
-        "en" => include_str!("../../../../locales/en.json"),
-        "uk" => include_str!("../../../../locales/uk.json"),
-        "zh-CN" => include_str!("../../../../locales/zh-CN.json"),
-        _ => return Err("Unsupported menu language.".into()),
-    };
-    let locale: Value = serde_json::from_str(source).map_err(|e| e.to_string())?;
+const TRAY_LABEL_MAX_CHARS: usize = 128;
+
+struct TrayLabels {
+    show: String,
+    quit: String,
+}
+
+fn tray_label(value: &str) -> Result<String, String> {
+    let label = value.trim();
+    if label.is_empty()
+        || label.chars().count() > TRAY_LABEL_MAX_CHARS
+        || label.chars().any(char::is_control)
+    {
+        return Err("Invalid tray label.".into());
+    }
+    // The native menu reads a single & as a mnemonic marker, and && as a literal &.
+    Ok(label.replace('&', "&&"))
+}
+
+// The tray exists before the renderer has chosen a language, so it starts in English, the
+// source locale, which never carries translation markers. The renderer then sends labels
+// already resolved for the selected language.
+fn english_tray_labels() -> Result<TrayLabels, String> {
+    let locale: Value = serde_json::from_str(include_str!("../../../../locales/en.json"))
+        .map_err(|e| e.to_string())?;
     let label = |key: &str| {
         locale["windowLifecycle"][key]
             .as_str()
-            .ok_or("Missing tray label.")
+            .ok_or_else(|| "Missing tray label.".to_string())
+            .and_then(tray_label)
     };
-    let show = MenuItem::with_id(app, "show", label("showLauncher")?, true, None::<&str>)
+    Ok(TrayLabels {
+        show: label("showLauncher")?,
+        quit: label("quitLauncher")?,
+    })
+}
+
+fn menu(app: &AppHandle, labels: &TrayLabels) -> Result<Menu<tauri::Wry>, String> {
+    let show = MenuItem::with_id(app, "show", &labels.show, true, None::<&str>)
         .map_err(|e| e.to_string())?;
-    let quit = MenuItem::with_id(app, "quit", label("quitLauncher")?, true, None::<&str>)
+    let quit = MenuItem::with_id(app, "quit", &labels.quit, true, None::<&str>)
         .map_err(|e| e.to_string())?;
     Menu::with_items(app, &[&show, &quit]).map_err(|e| e.to_string())
 }
@@ -269,7 +295,7 @@ pub fn init(app: &AppHandle) {
         TrayIconBuilder::with_id(TRAY_ID)
             .icon(icon)
             .tooltip("Refract")
-            .menu(&menu(app, "en")?)
+            .menu(&menu(app, &english_tray_labels()?)?)
             .show_menu_on_left_click(false)
             .on_menu_event(|app, event| match event.id.as_ref() {
                 "show" => show(app),
@@ -460,10 +486,10 @@ pub fn game_exited(app: &AppHandle, operation_id: &str) {
 }
 
 fn request_quit(app: &AppHandle) {
-    let _ = begin_quit(app, false);
+    let _ = begin_quit(app, ExitIntent::Quit, false);
 }
 
-fn begin_quit(app: &AppHandle, skip_update: bool) -> Result<(), String> {
+fn begin_quit(app: &AppHandle, intent: ExitIntent, skip_update: bool) -> Result<(), String> {
     let state = app.state::<Lifecycle>();
     let mut pending = state
         .quit
@@ -481,7 +507,7 @@ fn begin_quit(app: &AppHandle, skip_update: bool) -> Result<(), String> {
         request_id: uuid::Uuid::new_v4().to_string(),
         skip_update,
         phase: ExitPhase::Waiting,
-        intent: ExitIntent::Quit,
+        intent,
         _maintenance: Arc::new(maintenance),
     };
     *pending = Some(request.clone());
@@ -507,7 +533,7 @@ fn begin_quit(app: &AppHandle, skip_update: bool) -> Result<(), String> {
                     .is_some_and(|p| p.claim_fallback(&request_id))
             });
         if no_ack {
-            finish_exit(&app);
+            finish_exit(&app, intent);
         }
     });
     Ok(())
@@ -515,7 +541,15 @@ fn begin_quit(app: &AppHandle, skip_update: bool) -> Result<(), String> {
 
 #[tauri::command]
 pub fn window_request_quit(app: AppHandle, skip_update: Option<bool>) -> Result<(), String> {
-    begin_quit(&app, skip_update.unwrap_or(false))
+    begin_quit(&app, ExitIntent::Quit, skip_update.unwrap_or(false))
+}
+
+#[tauri::command]
+pub fn window_request_restart(app: AppHandle) -> Result<(), String> {
+    if !cfg!(target_os = "linux") {
+        return Err("Window restart is only available on Linux.".into());
+    }
+    begin_quit(&app, ExitIntent::Restart, false)
 }
 
 #[tauri::command]
@@ -548,17 +582,15 @@ pub fn window_quit_ack(app: AppHandle, request_id: String) -> Result<(), String>
 
 #[tauri::command]
 pub fn window_quit_finish(app: AppHandle, request_id: String) -> Result<(), String> {
-    let valid = app
+    let intent = app
         .state::<Lifecycle>()
         .quit
         .lock()
         .map_err(|_| "Window state is unavailable.")?
         .as_mut()
-        .is_some_and(|request| request.claim_finish(&request_id));
-    if !valid {
-        return Err("This quit request is no longer active.".into());
-    }
-    finish_exit(&app);
+        .and_then(|request| request.claim_finish(&request_id).then_some(request.intent))
+        .ok_or("This quit request is no longer active.")?;
+    finish_exit(&app, intent);
     Ok(())
 }
 
@@ -614,11 +646,15 @@ pub fn window_cancel_exit(app: AppHandle, request_id: String) -> Result<bool, St
     Ok(true)
 }
 
-fn finish_exit(app: &AppHandle) {
+fn finish_exit(app: &AppHandle, intent: ExitIntent) {
     app.state::<Lifecycle>()
         .allow_exit
         .store(true, Ordering::SeqCst);
-    app.exit(0);
+    if intent == ExitIntent::Restart {
+        app.request_restart();
+    } else {
+        app.exit(0);
+    }
 }
 
 /// Route OS/application-menu Quit through the same updater-aware path. Explicit
@@ -638,8 +674,12 @@ pub fn exit_requested(app: &AppHandle, code: Option<i32>) -> bool {
 }
 
 #[tauri::command]
-pub fn window_set_language(app: AppHandle, language: String) -> Result<(), String> {
-    let menu = menu(&app, &language)?;
+pub fn window_set_tray_labels(app: AppHandle, show: String, quit: String) -> Result<(), String> {
+    let labels = TrayLabels {
+        show: tray_label(&show)?,
+        quit: tray_label(&quit)?,
+    };
+    let menu = menu(&app, &labels)?;
     let tray = app
         .tray_by_id(TRAY_ID)
         .ok_or("System tray is unavailable.")?;
@@ -650,6 +690,20 @@ pub fn window_set_language(app: AppHandle, language: String) -> Result<(), Strin
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn tray_starts_with_english_labels_and_rejects_unusable_ones() {
+        let labels = english_tray_labels().expect("English tray labels");
+        assert!(!labels.show.is_empty());
+        assert!(!labels.quit.is_empty());
+        assert_eq!(tray_label("  Show  ").as_deref(), Ok("Show"));
+        assert_eq!(tray_label("Show & hide").as_deref(), Ok("Show && hide"));
+        assert!(tray_label("").is_err());
+        assert!(tray_label("   ").is_err());
+        assert!(tray_label("Show\nlauncher").is_err());
+        assert!(tray_label(&"x".repeat(TRAY_LABEL_MAX_CHARS + 1)).is_err());
+        assert!(tray_label(&"ї".repeat(TRAY_LABEL_MAX_CHARS)).is_ok());
+    }
+
     #[test]
     fn close_respects_preference_and_keeps_a_taskbar_without_tray_support() {
         assert_eq!(close_action(false, false), CloseAction::Quit);
@@ -712,6 +766,21 @@ mod tests {
             intent: ExitIntent::Quit,
             _maintenance: Arc::new(crate::maintenance::isolated_exclusive()),
         }
+    }
+
+    #[test]
+    fn theme_restart_uses_the_same_cancellable_handshake_as_quit() {
+        let mut request = quit_request();
+        request.intent = ExitIntent::Restart;
+        assert!(!request.claim_finish("current"));
+        assert!(request.may_cancel("current"));
+        request.acknowledge("current").unwrap();
+        assert!(request.may_cancel("current"));
+        assert!(!request.claim_fallback("current"));
+        assert!(!request.claim_finish("previous"));
+        assert!(request.claim_finish("current"));
+        assert!(!request.may_cancel("current"));
+        assert!(!request.claim_finish("current"));
     }
 
     #[test]

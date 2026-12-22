@@ -1,7 +1,7 @@
 name: ✨ Feature request
 description: Suggest a new feature or an improvement to Refract.
-title: "[Feature]: "
-labels: ["enhancement"]
+title: '[Feature]: '
+labels: ['enhancement']
 body:
   - type: markdown
     attributes:

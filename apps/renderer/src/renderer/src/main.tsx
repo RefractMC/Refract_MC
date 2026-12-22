@@ -5,12 +5,27 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { routeTree } from './routeTree.gen'
 import { useThemeStore } from './stores/theme'
 import { useLanguageStore } from './stores/language'
-import { installRendererErrorLogging } from './lib/logger'
-import { api } from './lib/api'
+import { installRendererErrorLogging, logger } from './lib/logger'
+import { api, themeAtStartup } from './lib/api'
 import './styles/globals.css'
 
 installRendererErrorLogging()
 useThemeStore.getState().initialize()
+
+// Linux needs the selected background before the next WebView exists. Include
+// the initial selection for themes saved before native startup could read it.
+if (themeAtStartup) {
+  const syncBackground = ({ activeTheme }: ReturnType<typeof useThemeStore.getState>) => {
+    void api.theme
+      .setStartupBackground(activeTheme.id, activeTheme.colors['bg-base'])
+      .catch((error) => logger.error('theme:startup', error))
+  }
+  syncBackground(useThemeStore.getState())
+  useThemeStore.subscribe((state, previous) => {
+    if (state.activeTheme !== previous.activeTheme) syncBackground(state)
+  })
+}
+
 useLanguageStore.getState().initialize()
 
 // Cache query results across navigations so switching pages serves instantly
@@ -34,7 +49,9 @@ router.subscribe('onResolved', (e) => {
   try {
     const path = (e?.toLocation?.pathname || '/').replace(/\/[0-9a-fA-F-]{8,}/g, '/:id')
     api.analytics.track('page_view', { page_path: path })
-  } catch { /* analytics must never break navigation */ }
+  } catch {
+    /* analytics must never break navigation */
+  }
 })
 
 declare module '@tanstack/react-router' {

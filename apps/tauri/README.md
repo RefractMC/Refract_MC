@@ -13,6 +13,7 @@ apps/tauri/
   src-tauri/
     Cargo.toml
     tauri.conf.json
+    tauri.linux.conf.json
     tauri.local.conf.json
     src/
       main.rs

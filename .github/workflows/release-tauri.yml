@@ -4,11 +4,11 @@ name: Release (Tauri)
 on:
   push:
     tags:
-      - "v*.*.*"
+      - 'v*.*.*'
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v1.1.4)"
+        description: 'Release tag (e.g. v1.1.4)'
         required: true
 
 # Build jobs only read the repository. Write access is granted to `finalize`,
@@ -21,7 +21,68 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  preflight:
+    name: Check release metadata
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    outputs:
+      commit: ${{ steps.provenance.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || github.sha }}
+          persist-credentials: false
+      # Release commits go straight to main, so the tag's scripts and builds run only
+      # when its commit is on main and passed the regression checks.
+      - name: Require a commit on main with passing checks
+        id: provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          commit=$(git rev-parse HEAD)
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$commit...main" --jq .status)
+          if [ "$status" != identical ] && [ "$status" != ahead ]; then
+            echo "::error::$TAG must point at a commit on main"
+            exit 1
+          fi
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/regression.yml/runs?head_sha=$commit&event=push&per_page=1"
+          for attempt in $(seq 240); do
+            result=$(gh api "$runs" --jq '.workflow_runs[0] | "\(.status // "missing") \(.conclusion // "pending")"')
+            read -r state conclusion <<< "$result"
+            if [ "$state" = completed ]; then
+              if [ "$conclusion" = success ]; then
+                echo "Regression Checks passed for $commit"
+                printf 'commit=%s\n' "$commit" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              echo "::error::Regression Checks finished with $conclusion for $commit"
+              exit 1
+            fi
+            if [ "$state" = missing ] && [ "$attempt" -ge 12 ]; then
+              echo "::error::No Regression Checks run for $commit. Tag the commit a push left at the tip of main."
+              exit 1
+            fi
+            echo "Waiting for Regression Checks on $commit ($state)"
+            sleep 15
+          done
+          echo "::error::Timed out waiting for Regression Checks on $commit"
+          exit 1
+      - name: Validate the release snapshot
+        run: python3 -B packaging/scripts/release.py notes "$TAG" > /dev/null
+
+  audit:
+    name: Audit release dependencies
+    needs: preflight
+    uses: ./.github/workflows/security-audit.yml
+    with:
+      ref: ${{ needs.preflight.outputs.commit }}
+
   release:
+    needs: [preflight, audit]
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.platform }}
     env:
@@ -34,22 +95,20 @@ jobs:
         include:
           - name: Windows x64
             platform: windows-latest
-            args: ""
+            args: ''
           - name: macOS Apple Silicon
             platform: macos-latest
-            args: ""
+            args: ''
           - name: macOS Intel
             platform: macos-15-intel
-            args: ""
+            args: ''
           - name: Linux x64
             platform: ubuntu-22.04
-            args: ""
+            args: ''
     steps:
       - uses: actions/checkout@v7
         with:
-          # Manual recovery runs must build the requested release tag, even
-          # when the workflow itself is dispatched from a repair branch.
-          ref: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.tag || github.ref }}
+          ref: ${{ needs.preflight.outputs.commit }}
 
       - name: Install pnpm
         uses: pnpm/action-setup@v6
@@ -74,7 +133,9 @@ jobs:
             libgtk-3-dev \
             libayatana-appindicator3-dev \
             librsvg2-dev \
-            patchelf
+            patchelf \
+            rpm2cpio \
+            cpio
 
       # No Rust cache: a tag run cannot restore caches saved under another tag,
       # so v1.5.0 missed on every platform and still uploaded 0.5-0.6 GB each.
@@ -185,6 +246,47 @@ jobs:
               ;;
           esac
 
+      # Desktops size an icon by its hicolor folder, so a PNG in the wrong folder is drawn
+      # blurry. Installers copy any root PNG from the AppImage, so none may be under 256px.
+      - name: Verify Linux icons
+        if: runner.os == 'Linux'
+        working-directory: apps/tauri/src-tauri/target/release/bundle
+        run: |
+          set -euo pipefail
+          icons=$RUNNER_TEMP/refract-icons
+          mkdir -p "$icons/rpm"
+          dpkg-deb -x deb/*.deb "$icons/deb"
+          # rpm2cpio in rpm 4.18 exits 1 on success, so the icon count catches a bad payload.
+          rpm2cpio rpm/*.rpm > "$icons/payload.cpio" || true
+          (cd "$icons/rpm" && cpio -id --quiet './usr/share/icons/*' < ../payload.cpio)
+          for kind in deb rpm; do
+            count=0
+            for icon in "$icons/$kind"/usr/share/icons/hicolor/*/apps/refract.png; do
+              folder=$(basename "${icon%/apps/refract.png}")
+              size=${folder%%x*}
+              if [[ $folder == *@2 ]]; then size=$((size * 2)); fi
+              if ! file -b "$icon" | grep -q "^PNG image data, $size x $size,"; then
+                echo "::error::The $kind package has a wrongly sized icon in $folder"
+                exit 1
+              fi
+              count=$((count + 1))
+            done
+            if [ "$count" != 18 ]; then
+              echo "::error::The $kind package has $count icons, expected 18"
+              exit 1
+            fi
+          done
+
+          appimage=$(realpath appimage/*.AppImage)
+          (cd "$icons" && "$appimage" --appimage-extract > /dev/null)
+          for icon in "$icons"/squashfs-root/{*.png,.DirIcon}; do
+            if ! file -bL "$icon" | grep -qE '^PNG image data, (256 x 256|512 x 512),'; then
+              echo "::error::The AppImage icon $(basename "$icon") is under 256px"
+              exit 1
+            fi
+          done
+          rm -rf "$icons"
+
       - name: Stage canonical release files
         shell: bash
         env:
@@ -232,7 +334,7 @@ jobs:
 
   finalize:
     name: Prepare complete release draft
-    needs: release
+    needs: [preflight, release]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -242,7 +344,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.tag || github.ref }}
+          ref: ${{ needs.preflight.outputs.commit }}
       - uses: actions/download-artifact@v8
         with:
           pattern: release-*
@@ -254,6 +356,11 @@ jobs:
           python3 -B packaging/scripts/release.py manifest "$TAG" release-files > latest.json
       - name: Create or reuse the unpublished draft
         run: |
+          git fetch --depth=1 --no-tags origin "refs/tags/$TAG"
+          if [[ "$(git rev-parse 'FETCH_HEAD^{commit}')" != "$(git rev-parse HEAD)" ]]; then
+            echo "::error::Release tag $TAG moved during the build. Rerun the workflow for the current tag."
+            exit 1
+          fi
           gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases" > releases.json
           id=$(python3 -B packaging/scripts/release.py draft "$TAG" releases.json)
           if [[ -z "$id" ]]; then

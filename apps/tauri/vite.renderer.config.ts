@@ -10,7 +10,9 @@ import { TanStackRouterVite } from '@tanstack/router-plugin/vite'
 // Tauri shell with the same aliases used by the app build.
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url))
 const rendererRoot = here('../renderer/src/renderer')
-const appVersion: string = JSON.parse(readFileSync(here('../renderer/package.json'), 'utf8')).version
+const appVersion: string = JSON.parse(
+  readFileSync(here('../renderer/package.json'), 'utf8')
+).version
 const appUpdaterEnabled = process.env.REFRACT_UPDATER_ENABLED !== 'false'
 
 export default defineConfig({

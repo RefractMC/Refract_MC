@@ -4,9 +4,9 @@
     "rootDir": "../..",
     "types": ["node"],
     "paths": {
-      "@/*":               ["./src/renderer/src/*"],
-      "@locales/*":          ["../../locales/*"],
-      "@refract/core":       ["../../packages/core/src/index.ts"],
+      "@/*": ["./src/renderer/src/*"],
+      "@locales/*": ["../../locales/*"],
+      "@refract/core": ["../../packages/core/src/index.ts"],
       "@refract/plugin-api": ["../../packages/plugin-api/src/index.ts"]
     },
     "jsx": "react-jsx",

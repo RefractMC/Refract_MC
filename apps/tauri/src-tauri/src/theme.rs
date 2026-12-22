@@ -57,6 +57,22 @@ fn theme_id(theme: &Value) -> Option<&str> {
     theme.get("id").and_then(Value::as_str)
 }
 
+/// Mirror just the editor data needed before the WebView can read localStorage.
+#[cfg(target_os = "linux")]
+#[tauri::command]
+pub fn theme_set_startup_background(id: String, background: String) -> Result<(), String> {
+    let snapshot = serde_json::json!({ "id": id, "background": background });
+    let config = crate::config::read()?;
+    if config["activeThemeId"] == id && config["startupTheme"] == snapshot {
+        return Ok(());
+    }
+    crate::config::update(|config| {
+        config["activeThemeId"] = Value::String(id);
+        config["startupTheme"] = snapshot;
+        Ok(())
+    })
+}
+
 #[tauri::command]
 pub fn theme_list() -> Result<Vec<Value>, String> {
     let dir = paths::themes_dir();
@@ -142,19 +158,30 @@ pub fn theme_delete(file_name: String) -> Result<(), String> {
     Ok(())
 }
 
+/// Async so the picker and the image encoding stay off the main thread. A
+/// blocking picker there deadlocks on Linux, because GTK needs that thread to
+/// show the dialog.
 #[tauri::command]
-pub fn theme_browse_background_image(app: AppHandle) -> Result<Option<String>, String> {
-    let selected = app
-        .dialog()
+pub async fn theme_browse_background_image(app: AppHandle) -> Result<Option<String>, String> {
+    let (sender, picked) = tokio::sync::oneshot::channel();
+    app.dialog()
         .file()
         .set_title("Select Theme Background")
         .add_filter("Images", &["png", "jpg", "jpeg", "webp", "gif", "svg"])
         .add_filter("All files", &["*"])
-        .blocking_pick_file();
+        .pick_file(move |path| {
+            let _ = sender.send(path);
+        });
 
-    let Some(path) = selected else {
+    let Some(path) = picked
+        .await
+        .map_err(|_| "The file picker closed unexpectedly.".to_string())?
+    else {
         return Ok(None);
     };
     let path = path.into_path().map_err(|e| e.to_string())?;
-    file_to_data_url(&path).map(Some)
+    tauri::async_runtime::spawn_blocking(move || file_to_data_url(&path))
+        .await
+        .map_err(|_| "Could not read the selected image.".to_string())?
+        .map(Some)
 }

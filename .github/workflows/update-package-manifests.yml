@@ -41,7 +41,7 @@ jobs:
         run: python3 -B -m unittest discover -s packaging/scripts -p 'test_*.py'
 
       - name: Install Nix
-        uses: cachix/install-nix-action@448cde739abec1eaf0646249e3d25bb8d9bc7702 # v31.11.2
+        uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -58,8 +58,8 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           branch: automation/package-manifests-${{ steps.release.outputs.tag }}
           delete-branch: true
-          commit-message: "chore(packaging): update manifests for ${{ steps.release.outputs.tag }}"
-          title: "chore(packaging): update manifests for ${{ steps.release.outputs.tag }}"
+          commit-message: 'chore(packaging): update manifests for ${{ steps.release.outputs.tag }}'
+          title: 'chore(packaging): update manifests for ${{ steps.release.outputs.tag }}'
           body: |
             Refresh Homebrew, Scoop, Chocolatey, and nixpkgs metadata from the published release.
 

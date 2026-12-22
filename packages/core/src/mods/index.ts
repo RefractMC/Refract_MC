@@ -8,8 +8,8 @@ export interface ResolvedDep {
   type: 'required' | 'optional'
   alreadyInstalled: boolean
   // Install coordinates (one set per source):
-  projectId?: string   // Modrinth project id
-  versionId?: string   // Modrinth version id (resolved for the instance)
-  modId?: number       // CurseForge mod id
-  fileId?: number      // CurseForge file id (resolved for the instance)
+  projectId?: string // Modrinth project id
+  versionId?: string // Modrinth version id (resolved for the instance)
+  modId?: number // CurseForge mod id
+  fileId?: number // CurseForge file id (resolved for the instance)
 }

@@ -10,42 +10,22 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as SkinsIndexRouteImport } from './routes/skins/index'
-import { Route as SettingsIndexRouteImport } from './routes/settings/index'
-import { Route as NewsIndexRouteImport } from './routes/news/index'
-import { Route as ModpacksIndexRouteImport } from './routes/modpacks/index'
-import { Route as CreatorIndexRouteImport } from './routes/creator/index'
-import { Route as BrowseIndexRouteImport } from './routes/browse/index'
 import { Route as AccountIndexRouteImport } from './routes/account/index'
+import { Route as BrowseIndexRouteImport } from './routes/browse/index'
+import { Route as CreatorIndexRouteImport } from './routes/creator/index'
+import { Route as ModpacksIndexRouteImport } from './routes/modpacks/index'
+import { Route as NewsIndexRouteImport } from './routes/news/index'
+import { Route as SettingsIndexRouteImport } from './routes/settings/index'
+import { Route as SkinsIndexRouteImport } from './routes/skins/index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SkinsIndexRoute = SkinsIndexRouteImport.update({
-  id: '/skins/',
-  path: '/skins/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SettingsIndexRoute = SettingsIndexRouteImport.update({
-  id: '/settings/',
-  path: '/settings/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const NewsIndexRoute = NewsIndexRouteImport.update({
-  id: '/news/',
-  path: '/news/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ModpacksIndexRoute = ModpacksIndexRouteImport.update({
-  id: '/modpacks/',
-  path: '/modpacks/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CreatorIndexRoute = CreatorIndexRouteImport.update({
-  id: '/creator/',
-  path: '/creator/',
+const AccountIndexRoute = AccountIndexRouteImport.update({
+  id: '/account/',
+  path: '/account/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BrowseIndexRoute = BrowseIndexRouteImport.update({
@@ -53,9 +33,29 @@ const BrowseIndexRoute = BrowseIndexRouteImport.update({
   path: '/browse/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AccountIndexRoute = AccountIndexRouteImport.update({
-  id: '/account/',
-  path: '/account/',
+const CreatorIndexRoute = CreatorIndexRouteImport.update({
+  id: '/creator/',
+  path: '/creator/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ModpacksIndexRoute = ModpacksIndexRouteImport.update({
+  id: '/modpacks/',
+  path: '/modpacks/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NewsIndexRoute = NewsIndexRouteImport.update({
+  id: '/news/',
+  path: '/news/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsIndexRoute = SettingsIndexRouteImport.update({
+  id: '/settings/',
+  path: '/settings/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SkinsIndexRoute = SkinsIndexRouteImport.update({
+  id: '/skins/',
+  path: '/skins/',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -143,39 +143,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/skins/': {
-      id: '/skins/'
-      path: '/skins'
-      fullPath: '/skins/'
-      preLoaderRoute: typeof SkinsIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/settings/': {
-      id: '/settings/'
-      path: '/settings'
-      fullPath: '/settings/'
-      preLoaderRoute: typeof SettingsIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/news/': {
-      id: '/news/'
-      path: '/news'
-      fullPath: '/news/'
-      preLoaderRoute: typeof NewsIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/modpacks/': {
-      id: '/modpacks/'
-      path: '/modpacks'
-      fullPath: '/modpacks/'
-      preLoaderRoute: typeof ModpacksIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/creator/': {
-      id: '/creator/'
-      path: '/creator'
-      fullPath: '/creator/'
-      preLoaderRoute: typeof CreatorIndexRouteImport
+    '/account/': {
+      id: '/account/'
+      path: '/account'
+      fullPath: '/account/'
+      preLoaderRoute: typeof AccountIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/browse/': {
@@ -185,11 +157,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BrowseIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/account/': {
-      id: '/account/'
-      path: '/account'
-      fullPath: '/account/'
-      preLoaderRoute: typeof AccountIndexRouteImport
+    '/creator/': {
+      id: '/creator/'
+      path: '/creator'
+      fullPath: '/creator/'
+      preLoaderRoute: typeof CreatorIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/modpacks/': {
+      id: '/modpacks/'
+      path: '/modpacks'
+      fullPath: '/modpacks/'
+      preLoaderRoute: typeof ModpacksIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/news/': {
+      id: '/news/'
+      path: '/news'
+      fullPath: '/news/'
+      preLoaderRoute: typeof NewsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings/': {
+      id: '/settings/'
+      path: '/settings'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof SettingsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/skins/': {
+      id: '/skins/'
+      path: '/skins'
+      fullPath: '/skins/'
+      preLoaderRoute: typeof SkinsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
   }

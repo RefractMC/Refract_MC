@@ -37,7 +37,11 @@ const BUILTIN_THEMES: Record<string, ThemeDefinition> = {
   light: lightTheme as ThemeDefinition,
 }
 
-function resolveTheme(id: string, customThemes: ThemeDefinition[], fallback: ThemeDefinition): ThemeDefinition {
+function resolveTheme(
+  id: string,
+  customThemes: ThemeDefinition[],
+  fallback: ThemeDefinition
+): ThemeDefinition {
   return BUILTIN_THEMES[id] ?? customThemes.find((t) => t.id === id) ?? fallback
 }
 
@@ -82,10 +86,11 @@ let systemAccentRequest = 0
 
 function installSystemThemeListener(): void {
   if (
-    systemThemeListenerInstalled
-    || typeof window === 'undefined'
-    || typeof window.matchMedia !== 'function'
-  ) return
+    systemThemeListenerInstalled ||
+    typeof window === 'undefined' ||
+    typeof window.matchMedia !== 'function'
+  )
+    return
   systemThemeListenerInstalled = true
   window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
     const state = useThemeStore.getState()
@@ -99,15 +104,18 @@ function applyAccentPreference(preference: AccentPreference, customColor: string
     // CSS system colors are only a fallback. WebView2 commonly reports its
     // default blue instead of the Windows personalization accent.
     applyAccentColor('AccentColor', 'AccentColorText')
-    void api.system.accentColor().then((color) => {
-      if (
-        request === systemAccentRequest
-        && useThemeStore.getState().accentPreference === 'system'
-        && color
-      ) {
-        applyAccentColor(color, foregroundForHex(color))
-      }
-    }).catch(() => {})
+    void api.system
+      .accentColor()
+      .then((color) => {
+        if (
+          request === systemAccentRequest &&
+          useThemeStore.getState().accentPreference === 'system' &&
+          color
+        ) {
+          applyAccentColor(color, foregroundForHex(color))
+        }
+      })
+      .catch(() => {})
   } else if (preference === 'custom' && customColor) {
     systemAccentRequest++
     applyAccentColor(customColor, foregroundForHex(customColor))
@@ -131,8 +139,13 @@ function installSystemAccentListener(): void {
 
 function cleanFontFamily(family: string): string {
   // Font names come from the OS; strip control characters before using them in CSS.
-  // eslint-disable-next-line no-control-regex
-  return family.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 80)
+  return (
+    family
+      // oxlint-disable-next-line no-control-regex
+      .replace(/[\u0000-\u001f\u007f]/g, '')
+      .trim()
+      .slice(0, 80)
+  )
 }
 
 function applyFontPreference(preference: FontPreference, customFamily: string | null): void {

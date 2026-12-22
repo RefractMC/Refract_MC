@@ -13,12 +13,15 @@ const EAR = '#8a52ff'
 // A 16×16 pixel cat, sitting. Drawn as SVG rects so it scales crisply.
 const CAT: Rect[] = [
   // ears (outer + inner)
-  [3, 1, 2, 2, BODY], [9, 1, 2, 2, BODY],
-  [3, 2, 1, 1, EAR], [10, 2, 1, 1, EAR],
+  [3, 1, 2, 2, BODY],
+  [9, 1, 2, 2, BODY],
+  [3, 2, 1, 1, EAR],
+  [10, 2, 1, 1, EAR],
   // head
   [2, 3, 10, 6, BODY],
   // eyes + nose
-  [4, 5, 2, 2, EYE], [8, 5, 2, 2, EYE],
+  [4, 5, 2, 2, EYE],
+  [8, 5, 2, 2, EYE],
   [6, 7, 2, 1, NOSE],
   // body + front paws
   [3, 9, 8, 6, BODY],
@@ -64,7 +67,10 @@ export function CornerCat() {
   const [wiggle, setWiggle] = useState(false)
 
   useEffect(() => {
-    api.config.get().then(cfg => setShow(!!cfg.showCat)).catch(() => {})
+    api.config
+      .get()
+      .then((cfg) => setShow(!!cfg.showCat))
+      .catch(() => {})
   }, [])
 
   if (!show) return null
@@ -82,24 +88,43 @@ export function CornerCat() {
       onClick={pet}
       title={t.settings.catTooltip}
       style={{
-        position: 'fixed', right: 18, bottom: 12, zIndex: 40,
-        cursor: 'pointer', userSelect: 'none',
-        opacity: .9,
+        position: 'fixed',
+        right: 18,
+        bottom: 12,
+        zIndex: 40,
+        cursor: 'pointer',
+        userSelect: 'none',
+        opacity: 0.9,
         animation: wiggle ? 'refract-cat-wiggle .6s ease' : undefined,
       }}
     >
       <style>{`@keyframes refract-cat-wiggle { 0%,100% { transform: rotate(0) } 25% { transform: rotate(-8deg) } 75% { transform: rotate(8deg) } }`}</style>
       {meow && (
-        <div style={{
-          position: 'absolute', bottom: '100%', right: 0, marginBottom: 6,
-          background: 'var(--surface-2)', border: '1px solid var(--border-r)',
-          borderRadius: 'var(--radius-md)', padding: '3px 9px',
-          fontSize: 11, color: 'var(--ink-2)', whiteSpace: 'nowrap',
-        }}>
+        <div
+          style={{
+            position: 'absolute',
+            bottom: '100%',
+            right: 0,
+            marginBottom: 6,
+            background: 'var(--surface-2)',
+            border: '1px solid var(--border-r)',
+            borderRadius: 'var(--radius-md)',
+            padding: '3px 9px',
+            fontSize: 11,
+            color: 'var(--ink-2)',
+            whiteSpace: 'nowrap',
+          }}
+        >
           {meow}
         </div>
       )}
-      <svg width="44" height="50" viewBox="0 -3 14 19" shapeRendering="crispEdges" aria-hidden="true">
+      <svg
+        width="44"
+        height="50"
+        viewBox="0 -3 14 19"
+        shapeRendering="crispEdges"
+        aria-hidden="true"
+      >
         {[...CAT, ...seasonalHat()].map(([x, y, w, h, fill], i) => (
           <rect key={i} x={x - 1} y={y} width={w} height={h} fill={fill} />
         ))}

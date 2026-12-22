@@ -19,6 +19,7 @@ slug (replace `PROJECT_NAME` only after verification):
 <a href="https://repology.org/project/PROJECT_NAME/versions">
   <img
     src="https://repology.org/badge/vertical-allrepos/PROJECT_NAME.svg?exclude_unsupported=1"
-    alt="Packaging status" />
+    alt="Packaging status"
+  />
 </a>
 ```

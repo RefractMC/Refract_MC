@@ -1,12 +1,12 @@
 {
-  "version": "1.5.0",
+  "version": "1.5.2",
   "description": "Fast, open-source Minecraft launcher built with Tauri and React",
   "homepage": "https://refractmc.net",
   "license": "GPL-3.0-only",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/RefractMC/Refract_MC/releases/download/v1.5.0/Refract-Windows-x64.exe",
-      "hash": "c814c53d98e5fe037801373c7c4d8d695857621b574ff6e7dda9e81ba9da3080"
+      "url": "https://github.com/RefractMC/Refract_MC/releases/download/v1.5.2/Refract-Windows-x64.exe",
+      "hash": "91dc803054b6e04b4793288d567ff39cf85f2a3cc4d9889420fdda6f9f08064f"
     }
   },
   "installer": {

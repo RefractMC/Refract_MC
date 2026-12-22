@@ -3,6 +3,7 @@ import { DEFAULT_LAYOUT } from './theme-types'
 import { colorAlpha, isDarkColor, opaqueColor } from './theme-color'
 import { api } from './api'
 import { logger } from './logger'
+import { layeredColor, setFrameTheme } from './window-frame'
 
 function cssUrl(value: string): string {
   return `url(${JSON.stringify(value)})`
@@ -25,14 +26,14 @@ class ThemeEngine {
     this.applyBackground(theme)
     this.applyLayout({ ...DEFAULT_LAYOUT, ...theme.layout })
     this.applyCustomCSS(theme.customCSS ?? '')
-    this.applyWindowTransparency(theme)
+    // Over an opaque native window, a see-through page would expose the webview's
+    // blank canvas instead of the desktop.
+    const seeThrough = api.window.transparencyActive() && colorAlpha(theme.colors['bg-base']) < 1
+    this.applyWindowTransparency(theme, seeThrough)
+    this.applyWindowFrame(seeThrough)
   }
 
-  // Over an opaque native window, a see-through page would expose the webview's
-  // blank canvas instead of the desktop.
-  private applyWindowTransparency(theme: ThemeDefinition): void {
-    const seeThrough =
-      api.window.transparencyActive() && colorAlpha(theme.colors['bg-base']) < 1
+  private applyWindowTransparency(theme: ThemeDefinition, seeThrough: boolean): void {
     document.documentElement.dataset.windowTransparent = seeThrough ? 'true' : 'false'
     const blur = seeThrough && theme.windowBlur === true && api.window.blurAvailable()
     const dark = isDarkColor(theme.colors['bg-base'])
@@ -43,6 +44,18 @@ class ThemeEngine {
       if (this.backdrop === backdrop) this.backdrop = null
       logger.error('window:backdrop', error)
     })
+  }
+
+  // The window's rounded corners match the title bar at the top and the sidebar and status
+  // bar at the bottom, or stay clear for a see-through page. Reads the colors this apply has
+  // just set, so it runs after the custom CSS.
+  private applyWindowFrame(seeThrough: boolean): void {
+    const base = 'var(--bg-opaque, var(--bg))'
+    const top = layeredColor([base, 'var(--chrome-top)'])
+    const bottom = layeredColor([base, 'var(--sb)'])
+    const cross = layeredColor([base, 'var(--chrome-top)', 'var(--ink-3)'])
+    if (!top || !bottom || !cross) return
+    setFrameTheme(seeThrough ? null : { top, bottom }, cross)
   }
 
   private applyColors(colors: Record<string, string> | object): void {
@@ -81,17 +94,17 @@ class ThemeEngine {
     }
 
     // Extra derived/optional mappings
-    if (c['bg-base'])    root.style.setProperty('--sb', c['sb'] ?? c['bg-base'])
+    if (c['bg-base']) root.style.setProperty('--sb', c['sb'] ?? c['bg-base'])
     // Reduced transparency needs solid versions of colors that may carry alpha.
-    if (c['bg-base'])    root.style.setProperty('--bg-opaque', opaqueColor(c['bg-base']))
+    if (c['bg-base']) root.style.setProperty('--bg-opaque', opaqueColor(c['bg-base']))
     if (c['bg-surface']) root.style.setProperty('--surface-opaque', opaqueColor(c['bg-surface']))
     root.style.setProperty('--border-r', 'transparent')
     root.style.setProperty('--border-2', 'transparent')
     root.style.setProperty('--line', 'transparent')
     root.style.setProperty('--sb-line', 'transparent')
     if (c['text-muted']) root.style.setProperty('--ink-4', c['ink-4'] ?? c['text-muted'])
-    if (c['checker-1'])  root.style.setProperty('--checker-1', c['checker-1'])
-    if (c['checker-2'])  root.style.setProperty('--checker-2', c['checker-2'])
+    if (c['checker-1']) root.style.setProperty('--checker-1', c['checker-1'])
+    if (c['checker-2']) root.style.setProperty('--checker-2', c['checker-2'])
 
     const accent = c.accent
     if (accent) {
