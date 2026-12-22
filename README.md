@@ -220,11 +220,11 @@ parameterized strings, validation, and pull request naming.
 <!-- prettier-ignore -->
 | Language | Translation | Contributors |
 | --- | --- | --- |
-| [English (en)](locales/en.json) | <img src="assets/i18n/status/en.svg" alt="English source: 1289 valid strings."> Complete | - |
-| [Deutsch (de)](locales/de.json) | <img src="assets/i18n/status/de.svg" alt="Deutsch (de): 1274 accepted, 0 review, 15 missing; 98.8%."> 98.8% | [TarekLP](https://github.com/TarekLP) |
-| [Русский (ru)](locales/ru.json) | <img src="assets/i18n/status/ru.svg" alt="Русский (ru): 1286 accepted, 0 review, 3 missing; 99.8%."> 99.8% | [ShulhaOleh](https://github.com/ShulhaOleh) |
-| [Українська (uk)](locales/uk.json) | <img src="assets/i18n/status/uk.svg" alt="Українська (uk): 1286 accepted, 0 review, 3 missing; 99.8%."> 99.8% | [ShevRuslan1](https://github.com/ShevRuslan1) |
-| [简体中文 (zh-CN)](locales/zh-CN.json) | <img src="assets/i18n/status/zh-CN.svg" alt="简体中文 (zh-CN): 1269 accepted, 0 review, 20 missing; 98.4%."> 98.4% | [tozetsu](https://github.com/tozetsu) |
+| [English (en)](locales/en.json) | <img src="assets/i18n/status/en.svg" alt="English source: 1296 valid strings."> Complete | - |
+| [Deutsch (de)](locales/de.json) | <img src="assets/i18n/status/de.svg" alt="Deutsch (de): 1274 accepted, 0 review, 22 missing; 98.3%."> 98.3% | [TarekLP](https://github.com/TarekLP) |
+| [Русский (ru)](locales/ru.json) | <img src="assets/i18n/status/ru.svg" alt="Русский (ru): 1286 accepted, 0 review, 10 missing; 99.2%."> 99.2% | [ShulhaOleh](https://github.com/ShulhaOleh) |
+| [Українська (uk)](locales/uk.json) | <img src="assets/i18n/status/uk.svg" alt="Українська (uk): 1289 accepted, 0 review, 7 missing; 99.5%."> 99.5% | [ShevRuslan1](https://github.com/ShevRuslan1) |
+| [简体中文 (zh-CN)](locales/zh-CN.json) | <img src="assets/i18n/status/zh-CN.svg" alt="简体中文 (zh-CN): 1272 accepted, 0 review, 24 missing; 98.1%."> 98.1% | [tozetsu](https://github.com/tozetsu) |
 
 <div class="i18n-status-legend"><img src="assets/i18n/status/legend/accepted.svg" alt=""> Accepted <img src="assets/i18n/status/legend/review.svg" alt=""> Review <img src="assets/i18n/status/legend/missing.svg" alt=""> Missing</div>
 

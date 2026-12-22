@@ -5,6 +5,9 @@
     "retry": "Aktivität neu laden"
   },
   "appUpdateStatus": {
+    "whatsNew": "! What’s new",
+    "noNotes": "! No release notes were provided for this version.",
+    "skip": "! Don’t notify me until the next version",
     "slow": "Update dauert länger",
     "slowHint": "Die Installation dauert länger als erwartet. Prüfe, ob eine Systemberechtigungsabfrage vorliegt, und lasse Refract geöffnet, bis der Installer fertig ist. Der Status wird automatisch aktualisiert; bei einem Fehler steht ein erneuter Versuch zur Verfügung.",
     "disconnected": "App-Update-Status konnte nicht gelesen werden. Die Installation läuft möglicherweise noch. Verbindung wird automatisch wiederhergestellt; prüfe den Status, bevor du ein Update erneut versuchst.",
@@ -1063,6 +1066,10 @@
     "quickPlayWorldTip": "Spiel direkt in dieser Welt starten (MC 1.20+)",
     "open": "ÖFFNEN",
     "updateAvailable": "Update verfügbar",
+    "requiredBy": "! Required by",
+    "dependenciesUnknown": "! Some dependency information is unknown",
+    "noDependents": "! No enabled mod declares this dependency",
+    "reviewDisable": "! Review mods before disabling",
     "lockUpdates": "! Lock updates",
     "unlockUpdates": "! Unlock updates",
     "skippedLocked": "! Skipped by Update all (locked):",

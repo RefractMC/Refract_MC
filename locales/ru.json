@@ -5,6 +5,9 @@
     "retry": "Обновить историю"
   },
   "appUpdateStatus": {
+    "whatsNew": "! What’s new",
+    "noNotes": "! No release notes were provided for this version.",
+    "skip": "! Don’t notify me until the next version",
     "slow": "Обновление затянулось",
     "slowHint": "Проверьте, не запрашивает ли система разрешение. Оставьте Refract открытым до конца установки. Статус обновится сам. Если установка завершится ошибкой, её можно будет повторить.",
     "disconnected": "Не удалось проверить статус обновления. Возможно, оно ещё устанавливается. Refract подключится заново. Проверьте статус, прежде чем повторять обновление.",
@@ -1063,6 +1066,10 @@
     "quickPlayWorldTip": "Запустить игру и сразу открыть этот мир (MC 1.20 и новее)",
     "open": "ОТКРЫТЬ",
     "updateAvailable": "Доступно обновление",
+    "requiredBy": "! Required by",
+    "dependenciesUnknown": "! Some dependency information is unknown",
+    "noDependents": "! No enabled mod declares this dependency",
+    "reviewDisable": "! Review mods before disabling",
     "lockUpdates": "Заблокировать обновления",
     "unlockUpdates": "Разблокировать обновления",
     "skippedLocked": "«Обновить всё» пропустит файлы с блокировкой обновлений:",
