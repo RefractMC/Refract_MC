@@ -5,6 +5,9 @@
     "retry": "Reload activity"
   },
   "appUpdateStatus": {
+    "whatsNew": "What’s new",
+    "noNotes": "No release notes were provided for this version.",
+    "skip": "Don’t notify me until the next version",
     "slow": "Update is taking longer",
     "slowHint": "Installation is taking longer than expected. Check for a system permission prompt and keep Refract open while the installer finishes. Status refreshes automatically; retry becomes available if installation fails.",
     "disconnected": "Could not read app update status. Installation may still be running. Reconnecting automatically; check status before retrying an update.",

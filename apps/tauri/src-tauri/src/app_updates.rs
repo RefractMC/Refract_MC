@@ -168,6 +168,7 @@ fn metadata(webview: &WebviewWindow, resource: &Arc<UpdateResource>) -> UpdateMe
         rid,
         current_version: resource.update.current_version.clone(),
         version: resource.update.version.clone(),
+        notes: resource.update.body.clone(),
     }
 }
 
@@ -268,6 +269,7 @@ pub struct UpdateMetadata {
     rid: ResourceId,
     current_version: String,
     version: String,
+    notes: Option<String>,
 }
 
 #[tauri::command]
@@ -668,6 +670,7 @@ mod tests {
                 rid: 2,
                 current_version: "1.4.0".into(),
                 version: "1.4.1".into(),
+                notes: Some("- Improved startup".into()),
             }),
             percent: None,
             error: Some("synthetic install failure".into()),
@@ -677,7 +680,8 @@ mod tests {
         assert_eq!(
             serde_json::to_value(status).unwrap(),
             serde_json::json!({
-                "revision": 7, "phase": "error", "update": {"rid": 2, "currentVersion": "1.4.0", "version": "1.4.1"},
+                "revision": 7, "phase": "error",
+                "update": {"rid": 2, "currentVersion": "1.4.0", "version": "1.4.1", "notes": "- Improved startup"},
                 "percent": null, "error": "synthetic install failure", "retry": "install", "slow": false
             })
         );

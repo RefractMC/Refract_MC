@@ -6,7 +6,9 @@ import { useAppUpdate } from '@/hooks/use-app-update'
 import { useActivity } from '@/hooks/use-activity'
 import { useT, type T } from '@/i18n'
 import { logger } from '@/lib/logger'
+import { AppUpdateDialog } from './AppUpdateDialog'
 
+const SKIPPED_UPDATE_KEY = 'refract.notifications.skippedUpdate'
 const LAST_SEEN_KEY = 'refract.notifications.lastSeen'
 
 function timeAgo(ts: number, t: T['titleBar']): string {
@@ -85,10 +87,15 @@ export function TitleBar() {
   const panelRef = useRef<HTMLDivElement>(null)
   const updater = useAppUpdate()
   const [dismissedVersion, setDismissedVersion] = useState<string>()
+  const [laterVersion, setLaterVersion] = useState<string>()
+  const [skippedVersion, setSkippedVersion] = useState(() =>
+    localStorage.getItem(SKIPPED_UPDATE_KEY)
+  )
   const nativeUpdate = updater.status
   const activeUpdate = ['downloading', 'installing', 'restarting'].includes(nativeUpdate.phase)
   const update =
     nativeUpdate.version &&
+    !(nativeUpdate.phase === 'available' && skippedVersion === nativeUpdate.version) &&
     !['idle', 'checking', 'current'].includes(nativeUpdate.phase) &&
     (dismissedVersion !== nativeUpdate.version || activeUpdate || nativeUpdate.phase === 'error')
       ? {
@@ -168,6 +175,23 @@ export function TitleBar() {
     >
       <div style={{ flex: 1 }} />
 
+      {update?.phase === 'available' && laterVersion !== update.version && (
+        <AppUpdateDialog
+          key={update.version}
+          version={update.version}
+          notes={update.update?.notes}
+          disabled={updater.busy || !updater.connected}
+          onLater={() => setLaterVersion(update.version)}
+          onSkip={() => {
+            localStorage.setItem(SKIPPED_UPDATE_KEY, update.version)
+            setSkippedVersion(update.version)
+          }}
+          onUpdate={() => {
+            setLaterVersion(update.version)
+            void downloadUpdate()
+          }}
+        />
+      )}
       {/* Update chip */}
       {update && (
         <div

@@ -166,8 +166,11 @@ permissions are removed. The facade calls only Refract's native updater commands
 resource owns its SDK handle, verified bytes and installed state; download/install attempts
 on the same resource cannot overlap. Download completion and installable bytes are published
 only after SDK signature verification returns successfully, not from its earlier transfer-finished
-callback. IPC exposes resource ID/display versions and channel progress, never installer bytes
+callback. IPC exposes resource ID, display versions, release notes and channel progress, never installer bytes
 or renderer-controlled endpoints. The facade validates metadata before constructing its handle.
+The title bar opens a release notes dialog for available updates. Later dismisses it for the
+session. Skipping stores the exact version in localStorage (`refract.notifications.skippedUpdate`,
+cleared by launcher reset) and hides its availability reminders. Settings can still update.
 Checks have a 20-second total timeout; downloads have a 30-minute total
 timeout, with 20-second connect and 30-second read limits. Native checks also honor the
 build-time `REFRACT_UPDATER_ENABLED=false` used by Nix.

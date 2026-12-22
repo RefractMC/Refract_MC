@@ -15,6 +15,14 @@ test('native update metadata accepts no update and strips fields outside the res
   )
 })
 
+test('release notes are optional display text', () => {
+  const update = { rid: 1, currentVersion: '1.4.0', version: '1.4.1' }
+  const notes = '### Changes\n- Faster startup'
+  assert.equal(parseUpdateMetadata({ ...update, notes })?.notes, notes)
+  for (const value of [null, {}, 1])
+    assert.deepEqual(parseUpdateMetadata({ ...update, notes: value }), update)
+})
+
 test('malformed native update metadata cannot become an installable resource', () => {
   for (const value of [undefined, false, [], 4, {}, { rid: 2, version: '1.4.1' }]) {
     assert.throws(() => parseUpdateMetadata(value), /Invalid native update response/)

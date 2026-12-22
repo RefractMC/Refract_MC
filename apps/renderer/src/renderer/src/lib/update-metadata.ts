@@ -1,6 +1,6 @@
-type UpdateMetadata = { rid: number; currentVersion: string; version: string }
+type UpdateMetadata = { rid: number; currentVersion: string; version: string; notes?: string }
 
-// Only the resource identity and display versions cross this boundary. Installer
+// Only the resource identity and display information cross this boundary. Installer
 // URLs, signatures and request configuration remain in the native update resource.
 export function parseUpdateMetadata(value: unknown): UpdateMetadata | null {
   if (value === null) return null
@@ -23,5 +23,6 @@ export function parseUpdateMetadata(value: unknown): UpdateMetadata | null {
     rid: metadata.rid,
     currentVersion: metadata.currentVersion,
     version: metadata.version,
+    ...(typeof metadata.notes === 'string' && { notes: metadata.notes }),
   }
 }
