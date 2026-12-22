@@ -319,6 +319,12 @@ parsing the player counts and caps the status frame at 128 KiB.
 
 ### Log privacy and sharing
 
+The Library's Smart Crash Assistant matches known failure signatures locally in the
+current launch's report, exit error and bounded console output, including pending
+lines. It ignores reports outside the launch window. Find dependency sends only
+the detected mod ID as a Browse search after a click. Install and log sharing
+continue through their existing review flows.
+
 Game and shell-hook stdout/stderr use one native filter before `mc://log` emission.
 It censors the session token, account identifiers and instance/home paths, plus common
 credential patterns. Whole lines over 16 KiB are omitted rather than split into potentially

@@ -13,6 +13,7 @@ function build(l: Locale) {
     settingsReset: { ...l.settingsReset },
     windowLifecycle: { ...l.windowLifecycle },
     appUpdateStatus: { ...l.appUpdateStatus },
+    crashAssistant: l.crashAssistant,
     logSharing: { ...l.logSharing },
     authErrors: { ...l.authErrors },
     storage: { ...l.storage },

@@ -1,5 +1,7 @@
 import { UploadLogButton } from '@/components/sharing/UploadLogButton'
-import { appendConsoleLines } from '@/lib/log-buffer'
+import { appendConsoleLines, boundedLines } from '@/lib/log-buffer'
+import { currentCrashReport, diagnoseCrash } from '@/lib/crash-assistant'
+import { CrashReportModal, type CrashDetails } from '@/components/minecraft/CrashReportModal'
 import { safeLogDocument } from '@/lib/log-safety'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
@@ -161,6 +163,7 @@ type ActiveAccount = Awaited<ReturnType<typeof api.auth.active>>
 const CHANGELOG_URL = 'https://raw.githubusercontent.com/RefractMC/Refract_MC/main/CHANGELOG.md'
 const activeLaunchIds = new Set<string>()
 const consoleLogCache = new Map<string, string[]>()
+const launchStarted = new Map<string, number>()
 
 interface ChangelogEntry {
   version: string
@@ -246,272 +249,6 @@ function sameSet(a: Set<string>, b: Set<string>) {
   if (a.size !== b.size) return false
   for (const value of a) if (!b.has(value)) return false
   return true
-}
-
-function CrashReportModal({
-  instanceId,
-  instanceName,
-  text,
-  diagnosticText,
-  lastLines,
-  code,
-  error,
-  reportFileName,
-  onClose,
-  onOpenConsole,
-  onOpenFolder,
-}: {
-  instanceId: string
-  instanceName: string
-  text: string
-  diagnosticText: string
-  lastLines: string[]
-  code: number | null
-  error?: string
-  reportFileName?: string
-  onClose: () => void
-  onOpenConsole: () => void
-  onOpenFolder: () => void
-}) {
-  const t = useT()
-  const [copied, setCopied] = useState(false)
-  const [diagnosticCopied, setDiagnosticCopied] = useState(false)
-
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
-  }, [onClose])
-
-  function copyNow() {
-    navigator.clipboard?.writeText(text).catch(() => {})
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
-  }
-
-  function copyDiagnosticsNow() {
-    navigator.clipboard?.writeText(diagnosticText).catch(() => {})
-    setDiagnosticCopied(true)
-    setTimeout(() => setDiagnosticCopied(false), 2000)
-  }
-
-  return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 210,
-        background: 'rgba(0,0,0,.8)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose()
-      }}
-    >
-      <div
-        style={{
-          width: '72vw',
-          maxWidth: 860,
-          height: '75vh',
-          background: '#0d0d0d',
-          border: '1px solid rgba(217,59,59,.6)',
-          borderRadius: 'var(--radius)',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '10px 16px',
-            borderBottom: '1px solid rgba(217,59,59,.3)',
-            background: 'rgba(217,59,59,.08)',
-            flexShrink: 0,
-          }}
-        >
-          <div>
-            <span
-              style={{ fontSize: 14, fontWeight: 700, color: '#ff6b6b', letterSpacing: '.02em' }}
-            >
-              {t.home.crashTitle}
-            </span>
-            <span style={{ fontSize: 12, color: 'var(--ink-4)', marginLeft: 12 }}>
-              {instanceName}
-            </span>
-            {copied && (
-              <span style={{ fontSize: 11, color: 'var(--grass)', marginLeft: 10 }}>
-                {t.home.copiedClipboard}
-              </span>
-            )}
-          </div>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button
-              onClick={copyNow}
-              style={{
-                height: 30,
-                padding: '0 12px',
-                fontSize: 11,
-                fontWeight: 700,
-                background: copied ? 'var(--grass)' : 'var(--surface-2)',
-                color: copied ? '#fff' : 'var(--ink)',
-                border: '1px solid var(--border-r)',
-                borderRadius: 'calc(var(--radius) * 0.375)',
-                cursor: 'pointer',
-                transition: 'background .15s',
-              }}
-            >
-              {copied ? t.home.copied : t.home.copyReport}
-            </button>
-            <button
-              onClick={copyDiagnosticsNow}
-              style={{
-                height: 30,
-                padding: '0 12px',
-                fontSize: 11,
-                fontWeight: 700,
-                background: diagnosticCopied ? 'var(--grass)' : 'var(--surface-2)',
-                color: diagnosticCopied ? '#fff' : 'var(--ink)',
-                border: '1px solid var(--border-r)',
-                borderRadius: 'calc(var(--radius) * 0.375)',
-                cursor: 'pointer',
-                transition: 'background .15s',
-              }}
-            >
-              {diagnosticCopied ? t.home.copied : t.home.copyDiagnostics}
-            </button>
-            <UploadLogButton instanceId={instanceId} source={reportFileName ? 'crash' : 'latest'} />
-            <button
-              onClick={onOpenConsole}
-              style={{
-                height: 30,
-                padding: '0 12px',
-                fontSize: 11,
-                fontWeight: 700,
-                background: 'var(--surface-2)',
-                color: 'var(--ink)',
-                border: '1px solid var(--border-r)',
-                borderRadius: 'calc(var(--radius) * 0.375)',
-                cursor: 'pointer',
-              }}
-            >
-              {t.home.openLogs}
-            </button>
-            <button
-              onClick={onOpenFolder}
-              style={{
-                height: 30,
-                padding: '0 12px',
-                fontSize: 11,
-                fontWeight: 700,
-                background: 'var(--surface-2)',
-                color: 'var(--ink)',
-                border: '1px solid var(--border-r)',
-                borderRadius: 'calc(var(--radius) * 0.375)',
-                cursor: 'pointer',
-              }}
-            >
-              {t.home.openFolder}
-            </button>
-            <button
-              onClick={onClose}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: 'var(--ink-4)',
-                cursor: 'pointer',
-                fontSize: 18,
-                lineHeight: 1,
-              }}
-            >
-              ✕
-            </button>
-          </div>
-        </div>
-        <div style={{ flex: 1, overflowY: 'auto', padding: '10px 16px' }}>
-          <div
-            style={{
-              display: 'flex',
-              gap: 8,
-              flexWrap: 'wrap',
-              marginBottom: 10,
-              fontSize: 11,
-              color: 'var(--ink-3)',
-            }}
-          >
-            <span>{t.home.exitCode(code ?? t.home.unknownError)}</span>
-            {error && <span>{t.home.errorLine(error)}</span>}
-            {reportFileName && <span>{t.home.reportLine(reportFileName)}</span>}
-          </div>
-          {lastLines.length > 0 && (
-            <>
-              <div
-                style={{
-                  fontFamily: 'monospace',
-                  fontSize: 10,
-                  color: 'var(--ink-4)',
-                  letterSpacing: '.08em',
-                  marginBottom: 4,
-                }}
-              >
-                {t.home.lastGameOutput}
-              </div>
-              <pre
-                style={{
-                  fontFamily: 'monospace',
-                  fontSize: 10,
-                  color: '#a0a0a0',
-                  margin: '0 0 0',
-                  whiteSpace: 'pre-wrap',
-                  wordBreak: 'break-all',
-                  lineHeight: 1.4,
-                  background: '#111',
-                  padding: '8px 10px',
-                  borderRadius: 'calc(var(--radius) * 0.375)',
-                  maxHeight: 120,
-                  overflowY: 'auto',
-                }}
-              >
-                {lastLines.join('\n')}
-              </pre>
-              <div style={{ margin: '10px 0', borderTop: '1px solid rgba(255,255,255,.08)' }} />
-              <div
-                style={{
-                  fontFamily: 'monospace',
-                  fontSize: 10,
-                  color: 'var(--ink-4)',
-                  letterSpacing: '.08em',
-                  marginBottom: 4,
-                }}
-              >
-                {t.home.crashReportHead}
-              </div>
-            </>
-          )}
-          <pre
-            style={{
-              fontFamily: 'monospace',
-              fontSize: 11,
-              color: '#e8e8e8',
-              margin: 0,
-              whiteSpace: 'pre-wrap',
-              wordBreak: 'break-all',
-              lineHeight: 1.5,
-            }}
-          >
-            {text}
-          </pre>
-        </div>
-      </div>
-    </div>
-  )
 }
 
 function OnboardingModal({
@@ -1516,7 +1253,6 @@ function Library() {
   const [consoleLogs, setConsoleLogs] = useState<Map<string, string[]>>(
     () => new Map(consoleLogCache)
   )
-  const consoleLogsRef = useRef(consoleLogs)
   const pendingConsoleLinesRef = useRef<Map<string, string[]>>(new Map())
   const consoleFlushTimerRef = useRef<number | null>(null)
   const [consoleOpen, setConsoleOpen] = useState<string | null>(null)
@@ -1560,15 +1296,7 @@ function Library() {
   const [whatsNew, setWhatsNew] = useState<ChangelogEntry[]>(FALLBACK_WHATS_NEW)
   const [fileImport, setFileImport] = useState<FileImportState | null>(null)
   const [onboardingStep, setOnboardingStep] = useState<number | null>(null)
-  const [crashReport, setCrashReport] = useState<{
-    instanceId: string
-    text: string
-    diagnosticText: string
-    lastLines: string[]
-    code: number | null
-    error?: string
-    reportFileName?: string
-  } | null>(null)
+  const [crashReport, setCrashReport] = useState<CrashDetails | null>(null)
   const [selectionMode, setSelectionMode] = useState(false)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [appConfig, setAppConfig] = useState<AppConfig | null>(null)
@@ -1933,6 +1661,10 @@ function Library() {
     // that resolveJava performs in the main process during launch.
     launchingRef.current = true
     activeLaunchIds.add(instance.id)
+    launchStarted.set(instance.id, Date.now())
+    pendingConsoleLinesRef.current.delete(instance.id)
+    consoleLogCache.delete(instance.id)
+    setConsoleLogs(new Map(consoleLogCache))
     setLaunchingIds((prev) => new Set([...prev, instance.id]))
     setRunningIds((prev) => new Set([...prev, instance.id]))
     setConsoleOpen(instance.id)
@@ -1947,6 +1679,7 @@ function Library() {
         n.delete(instance.id)
         return n
       })
+      launchStarted.delete(instance.id)
       const msg = authErrorMessage(e, t.authErrors, t.home.unknownError)
       // A failed launch must leave a trace the user can find later — the toast
       // is transient, and a pre-spawn failure produces no game log at all.
@@ -2038,12 +1771,12 @@ function Library() {
   }, [])
 
   // Listen for MC exit events
-  useEffect(() => {
-    consoleLogsRef.current = consoleLogs
-  }, [consoleLogs])
 
   useEffect(() => {
     const unsub = api.mc.onExit(({ instanceId, code, error }) => {
+      const startedAt = launchStarted.get(instanceId)
+      const exitedAt = Date.now()
+      launchStarted.delete(instanceId)
       activeLaunchIds.delete(instanceId)
       setLaunchingIds((prev) => {
         const n = new Set(prev)
@@ -2069,8 +1802,14 @@ function Library() {
       void queryClient.invalidateQueries({ queryKey: ['instances'] })
       if (error || (typeof code === 'number' && code !== 0)) {
         void (async () => {
-          const lastLines = consoleLogsRef.current.get(instanceId)?.slice(-30) ?? []
-          const report = await api.mc.crashReport(instanceId).catch(() => null)
+          // An exit can arrive before the 100 ms console flush.
+          const output = boundedLines([
+            ...(consoleLogCache.get(instanceId) ?? []),
+            ...(pendingConsoleLinesRef.current.get(instanceId) ?? []),
+          ])
+          const lastLines = output.slice(-30)
+          const latest = await api.mc.crashReport(instanceId).catch(() => null)
+          const report = currentCrashReport(latest, startedAt, exitedAt)
           const launcherLogs = await api.log.read(40).catch(() => [])
           const instance = instances.find((i) => i.id === instanceId)
           const fallbackText = [
@@ -2078,11 +1817,13 @@ function Library() {
             '',
             lastLines.length > 0 ? lastLines.join('\n') : t.home.noRecentOutput,
           ].join('\n')
+          setConsoleOpen((open) => (open === instanceId ? null : open))
           setCrashReport({
             instanceId,
             code,
             error,
             text: report?.text ?? fallbackText,
+            diagnosis: diagnoseCrash(report?.text ?? '', startedAt ? output : [], error),
             diagnosticText: buildCrashDiagnosticBundle({
               instanceId,
               instance,
@@ -2113,14 +1854,10 @@ function Library() {
       pendingConsoleLinesRef.current = new Map()
       if (pending.size === 0) return
 
-      setConsoleLogs((prev) => {
-        const next = new Map(prev)
-        for (const [instanceId, lines] of pending) {
-          appendConsoleLines(next, instanceId, lines)
-          appendConsoleLines(consoleLogCache, instanceId, lines)
-        }
-        return next
-      })
+      for (const [instanceId, lines] of pending) {
+        appendConsoleLines(consoleLogCache, instanceId, lines)
+      }
+      setConsoleLogs(new Map(consoleLogCache))
     }
 
     const unsub = api.mc.onLog(({ instanceId, line }) => {
@@ -3333,21 +3070,29 @@ function Library() {
           const inst = instances.find((i) => i.id === crashReport.instanceId)
           return (
             <CrashReportModal
-              instanceId={crashReport.instanceId}
+              key={crashReport.instanceId}
+              crash={crashReport}
               instanceName={inst?.name ?? crashReport.instanceId}
-              text={crashReport.text}
-              diagnosticText={crashReport.diagnosticText}
-              lastLines={crashReport.lastLines}
-              code={crashReport.code}
-              error={crashReport.error}
-              reportFileName={crashReport.reportFileName}
+              canEdit={!!inst}
               onClose={() => setCrashReport(null)}
-              onOpenConsole={() => {
+              onAction={(action) => {
+                if (action === 'folder') {
+                  void api.instance.openFolder(crashReport.instanceId)
+                  return
+                }
                 setCrashReport(null)
-                setConsoleOpen(crashReport.instanceId)
-              }}
-              onOpenFolder={() => {
-                void api.instance.openFolder(crashReport.instanceId)
+                setConsoleOpen(action === 'logs' ? crashReport.instanceId : null)
+                if (!inst) return
+                if (action === 'mods') setModsTarget(inst)
+                if (action === 'settings') setEditTarget(inst)
+                if (action === 'search' && crashReport.diagnosis.kind === 'missing') {
+                  void navigate({
+                    to: '/browse',
+                    state: {
+                      missingMod: { id: crashReport.diagnosis.dependency, instanceId: inst.id },
+                    },
+                  })
+                }
               }}
             />
           )

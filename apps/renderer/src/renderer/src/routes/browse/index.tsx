@@ -1,4 +1,4 @@
-﻿import { createFileRoute } from '@tanstack/react-router'
+﻿import { createFileRoute, useLocation } from '@tanstack/react-router'
 import { useState, useEffect, useRef, useMemo } from 'react'
 import type React from 'react'
 import { Link2 } from '@/components/ui/Icon'
@@ -25,6 +25,12 @@ import {
   openInstallFromLink,
   type ResolvedShareTarget,
 } from '@/lib/share-link'
+
+declare module '@tanstack/react-router' {
+  interface HistoryState {
+    missingMod?: { id: string; instanceId: string }
+  }
+}
 
 export const Route = createFileRoute('/browse/')({
   component: Browse,
@@ -1925,7 +1931,8 @@ function Browse() {
   const [source, setSource] = useState<'mr' | 'cf'>('mr')
   const [cfAvailable, setCfAvailable] = useState(false)
   const [cfError, setCfError] = useState<string | null>(null)
-  const [query, setQuery] = useState('')
+  const missingMod = useLocation({ select: (location) => location.state.missingMod })
+  const [query, setQuery] = useState(missingMod?.id ?? '')
   const [category, setCategory] = useState('All')
   const [loader, setLoader] = useState('All')
   const [gameVersion, setGameVersion] = useState<string | null>(null)
@@ -1993,7 +2000,8 @@ function Browse() {
       .then((list) => {
         setInstances(list)
         try {
-          const activeId = localStorage.getItem(ACTIVE_INSTANCE_STORAGE_KEY)
+          const activeId =
+            missingMod?.instanceId ?? localStorage.getItem(ACTIVE_INSTANCE_STORAGE_KEY)
           if (activeId) setActiveInstance(list.find((instance) => instance.id === activeId) ?? null)
         } catch {
           /* ignore */
@@ -2009,7 +2017,7 @@ function Browse() {
         )
       )
       .catch(() => {})
-  }, [])
+  }, [missingMod?.instanceId])
 
   // Restore filters from localStorage on mount
   useEffect(() => {
