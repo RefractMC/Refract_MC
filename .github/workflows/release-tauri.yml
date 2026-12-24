@@ -200,7 +200,7 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Build signed bundles
-        uses: tauri-apps/tauri-action@v1.0.0
+        uses: tauri-apps/tauri-action@v1.0.1
         env:
           # No GITHUB_TOKEN: without tagName/releaseId, tauri-action skips every
           # GitHub upload and never reads it.
